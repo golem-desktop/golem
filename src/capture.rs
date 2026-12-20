@@ -205,7 +205,7 @@ pub fn to_png(f: &Frame, region: Option<[u32; 4]>) -> Result<Vec<u8>> {
     let mut rgb = Vec::with_capacity(w * h * 3);
     for y in y0..y0 + h {
         let row = &f.data[y * f.stride + x0 * 4..y * f.stride + (x0 + w) * 4];
-        for px in row.chunks_exact(4) {
+        for px in row.as_chunks::<4>().0 {
             if bgr {
                 rgb.extend_from_slice(&[px[2], px[1], px[0]]);
             } else {
