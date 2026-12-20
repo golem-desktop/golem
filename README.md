@@ -1,0 +1,62 @@
+# golem
+
+A hidden GNOME desktop that an agent drives from the command line.
+
+golem starts a headless GNOME Shell with a virtual screen on its own D-Bus bus, then takes clicks, keystrokes and screenshots from the shell. Apps launched in it run as they would on a real desktop, but nothing shows on your screen and your mouse and keyboard stay yours. It keeps working while your session is locked.
+
+It was written for coding agents (Claude Code, Codex...) that need a GUI now and then: fill in a form in a web app, test an interface, read what a desktop app shows. The agent reads the screen either as a screenshot or as the accessibility tree of the app, as text.
+
+```console
+$ golem run firefox --no-remote --profile ~/.cache/golem-firefox https://en.wikipedia.org
+hidden desktop started
+started pid 1664349
+$ golem act --no-shot 'wait-for "Welcome to Wikipedia"'
+wait-for "Welcome to Wikipedia" -> #59 heading "Welcome to Wikipedia" (641 ms)
+1 done in 641 ms
+$ golem elements | grep -i search
+#63 entry "Search Wikipedia" editable
+#65 button "Search"
+$ golem act 'type #63 "Wayland compositor"' 'press enter' 'wait-for "Wayland (protocol)"'
+wait-for "Wayland (protocol)" -> #83 heading "Wayland (protocol)" (867 ms)
+3 done in 869 ms; screen changed (settled after 16 ms)
+/run/user/1000/golem/shots/00001.png
+```
+
+## Requirements
+
+- GNOME Shell with `--headless` and `--virtual-monitor` (tested with GNOME Shell 50 on Ubuntu 26.04)
+- PipeWire, and the AT-SPI bus (`at-spi2-core`) for `golem elements`
+- systemd user services, so the desktop outlives the shell that started it
+
+No udev rule, no uinput, no root: input goes through Mutter's remote desktop API on the private bus, and the screen comes from Mutter's screen cast over PipeWire.
+
+## Install
+
+Download a binary from the [releases](https://github.com/golem-desktop/golem/releases), or build it:
+
+```sh
+sudo apt install libpipewire-0.3-dev libclang-dev
+cargo install --locked --git https://github.com/golem-desktop/golem
+```
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `golem up` | start the hidden desktop (any other command starts it too) |
+| `golem run PROG [ARGS...]` | launch an app inside it |
+| `golem act CMD...` | run commands, wait for the screen to settle, print a screenshot path |
+| `golem shot [X Y W H]` | save a screenshot, or a crop of it |
+| `golem elements [APP]` | list the buttons, fields, links and text of the active app as `#N` |
+| `golem env` | print the environment that puts any program in the hidden desktop |
+| `golem down` | ask every app to quit, then stop the desktop |
+
+`golem act` takes commands such as `click 400 300`, `type "hello\n"`, `press ctrl+l`, `press #12`, `type #23 "text"` and `wait-for "Saved"`. See [commands](docs/commands.md) for all of them and [how it works](docs/architecture.md) for the design.
+
+## With an agent
+
+[skill/SKILL.md](skill/SKILL.md) is an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that teaches an agent the loop: list elements first, act on them, wait on text instead of fixed delays, fall back to screenshots for canvas content. Copy it into `~/.claude/skills/golem/` for Claude Code.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)
