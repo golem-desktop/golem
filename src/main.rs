@@ -3,6 +3,7 @@ mod capture;
 mod command;
 mod daemon;
 mod desktop;
+mod human;
 mod input;
 mod mutter;
 
@@ -22,7 +23,8 @@ Commands for `golem act` (coordinates are screenshot pixels):
   wait-for \"text\" [MS]   wait-gone \"text\" [MS]
       until a visible element of the active app has (or no longer has) that text in its name
       or value; MS defaults to 15000, and the elements seen last become the #N targets
-  wait-for idle [MS]   until the screen stops repainting for 300 ms";
+  wait-for idle [MS]   until the screen stops repainting for 300 ms
+`golem act --human` moves, clicks and types at a person's pace.";
 
 /// A hidden GNOME desktop that an agent drives from the command line.
 #[derive(Parser)]
@@ -58,6 +60,9 @@ enum Cmd {
         /// Skip the screenshot.
         #[arg(long)]
         no_shot: bool,
+        /// Move, click and type at a person's pace, for sites that score how the mouse moves.
+        #[arg(long, env = "GOLEM_HUMAN")]
+        human: bool,
         /// Commands, one per argument or several per line; `-` reads them from stdin.
         #[arg(required = true, allow_hyphen_values = true)]
         commands: Vec<String>,
@@ -151,6 +156,7 @@ async fn run(cli: Cli) -> Result<()> {
         }
         Cmd::Act {
             no_shot,
+            human,
             mut commands,
         } => {
             if commands.iter().any(|c| c == "-") {
@@ -162,6 +168,7 @@ async fn run(cli: Cli) -> Result<()> {
             let v = daemon::request(&Request::Act {
                 lines: commands,
                 shot: !no_shot,
+                human,
             })
             .await?;
             let done = v["done"].as_array().cloned().unwrap_or_default();
@@ -211,10 +218,16 @@ mod tests {
     #[test]
     fn act_keeps_dashes() {
         let cli = Cli::try_parse_from(["golem", "act", "--no-shot", "press ctrl+l", "-"]).unwrap();
-        let Cmd::Act { no_shot, commands } = cli.command else {
+        let Cmd::Act {
+            no_shot,
+            human,
+            commands,
+        } = cli.command
+        else {
             panic!()
         };
         assert!(no_shot);
+        assert!(!human);
         assert_eq!(commands, ["press ctrl+l", "-"]);
     }
 
