@@ -50,7 +50,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
-        # The last two build the release binaries.
+        # The last two build the packages.
         runner:
           - ubuntu-26.04
           - ubuntu-24.04
@@ -75,6 +75,10 @@ jobs:
       - run: rustup toolchain install 1.93 --profile minimal && rustup default 1.93
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo check --all-targets --locked
+
+  packages:
+    name: Packages
+    uses: $/.github/workflows/packages.yml
 
   zizmor:
     name: zizmor
@@ -107,6 +111,7 @@ jobs:
       - clippy
       - test
       - msrv
+      - packages
       - zizmor
       - pr-title
     runs-on: ubuntu-26.04

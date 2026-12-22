@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ use crate::atspi::{Atspi, Element};
 use crate::capture::{self, Latest};
 use crate::command;
 use crate::desktop::Desktop;
+use crate::host;
 use crate::input::Input;
 use crate::mutter::Mutter;
 
@@ -43,10 +44,7 @@ pub enum Request {
 }
 
 pub fn socket_path() -> PathBuf {
-    let base = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("golem").join("sock")
+    host::runtime_dir().join("sock")
 }
 
 fn shots_dir() -> PathBuf {
@@ -137,29 +135,26 @@ pub async fn serve(width: u32, height: u32) -> Result<()> {
 /// Asks the apps of the hidden desktop to quit before the compositor goes away, so a browser
 /// saves its session instead of restoring it as a crash next time.
 async fn close_apps(wayland: &str) {
+    // gnome-shell is started without WAYLAND_DISPLAY, so only apps match.
     let needle = format!("WAYLAND_DISPLAY={wayland}");
-    let mut pids = Vec::new();
-    for entry in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
-        let Ok(pid) = entry.file_name().to_string_lossy().parse::<i32>() else {
-            continue;
-        };
-        let Ok(env) = std::fs::read(entry.path().join("environ")) else {
-            continue;
-        };
-        // gnome-shell is started without WAYLAND_DISPLAY, so only apps match.
-        if env.split(|b| *b == 0).any(|kv| kv == needle.as_bytes()) {
-            pids.push(pid);
-        }
+    let running = || {
+        let script = r#"grep -lzxF -e "$1" /proc/[0-9]*/environ 2>/dev/null"#;
+        let out = host::program("sh")
+            .args(["-c", script, "sh", &needle])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
+        out.lines()
+            .filter_map(|l| l.split('/').nth(2).map(String::from))
+            .collect::<Vec<_>>()
+    };
+    let pids = running();
+    if pids.is_empty() {
+        return;
     }
-    for &pid in &pids {
-        unsafe { libc::kill(pid, libc::SIGTERM) };
-    }
+    let _ = host::program("kill").args(&pids).status();
     let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline
-        && pids
-            .iter()
-            .any(|p| Path::new(&format!("/proc/{p}")).exists())
-    {
+    while Instant::now() < deadline && running().iter().any(|p| pids.contains(p)) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
@@ -209,11 +204,12 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
                 bail!("nothing to run")
             };
             let log = std::fs::File::create(crate::state_dir().join("apps.log"))?;
-            let mut cmd = std::process::Command::new(prog);
-            cmd.args(args)
-                .envs(a.desktop.env())
-                .env_remove("DISPLAY")
-                .stdin(Stdio::null())
+            let mut app = host::program(prog).unset("DISPLAY").detached();
+            for (k, v) in a.desktop.env() {
+                app = app.env(k, v);
+            }
+            let mut cmd = app.args(args);
+            cmd.stdin(Stdio::null())
                 .stdout(log.try_clone()?)
                 .stderr(log);
             unsafe {
@@ -223,8 +219,17 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
                     Ok(())
                 });
             }
-            let child = cmd.spawn().with_context(|| format!("spawn {prog}"))?;
-            json!({ "pid": child.id() })
+            let mut child = cmd.spawn().with_context(|| format!("spawn {prog}"))?;
+            if host::flatpak() {
+                // Only the helper's exit code tells that the program is missing.
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                if child.try_wait()?.is_some_and(|s| s.code() == Some(127)) {
+                    bail!("spawn {prog}: not found");
+                }
+                json!({})
+            } else {
+                json!({ "pid": child.id() })
+            }
         }
         Request::Elements { app, all, hidden } => {
             let at = a.atspi().await?;
@@ -410,7 +415,7 @@ pub async fn request(req: &Request) -> Result<Value> {
     Ok(v)
 }
 
-pub async fn ensure_running(exe: &Path, width: u32, height: u32) -> Result<bool> {
+pub async fn ensure_running(width: u32, height: u32) -> Result<bool> {
     if UnixStream::connect(socket_path()).await.is_ok() {
         return Ok(false);
     }
@@ -418,26 +423,23 @@ pub async fn ensure_running(exe: &Path, width: u32, height: u32) -> Result<bool>
     let size = format!("{width}x{height}");
     // A transient user service, so the desktop outlives the cgroup of whoever started it
     // (an agent session that gets restarted takes its whole scope down with it).
-    let systemd = std::process::Command::new("systemd-run")
+    let systemd = host::program("systemd-run")
         .args([
             "--user",
             "--quiet",
             "--collect",
             "--unit=golem",
             "--property=KillMode=mixed",
+            &format!("--property=StandardError=truncate:{}", log.display()),
         ])
-        .arg(format!(
-            "--property=StandardError=truncate:{}",
-            log.display()
-        ))
-        .arg(exe)
+        .args(host::golem())
         .args(["daemon", "--size", &size])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
     if !systemd.is_ok_and(|s| s.success()) {
-        let mut cmd = std::process::Command::new(exe);
+        let mut cmd = std::process::Command::new(std::env::current_exe()?);
         cmd.args(["daemon", "--size", &size])
             .stdin(Stdio::null())
             .stdout(Stdio::null())

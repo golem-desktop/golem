@@ -38,3 +38,4 @@ serde_yaml_ng = "0.10"
 
 [profile.release]
 lto = "thin"
+strip = true

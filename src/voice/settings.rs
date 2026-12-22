@@ -13,6 +13,7 @@ use gpui_component::{ActiveTheme, Root, Sizable, StyledExt, Theme, TitleBar};
 use rust_i18n::t;
 use serde_json::Value;
 
+use crate::host::APP_ID;
 use crate::voice::config::{Access, Config, Corner, Mode};
 use crate::voice::{daemon, i18n, install};
 
@@ -451,7 +452,7 @@ pub fn run(config: Config) {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitleBar::title_bar_options()),
                     window_decorations: Some(WindowDecorations::Client),
-                    app_id: Some(install::APP_ID.into()),
+                    app_id: Some(APP_ID.into()),
                     window_min_size: Some(size(px(640.0), px(420.0))),
                     ..Default::default()
                 },

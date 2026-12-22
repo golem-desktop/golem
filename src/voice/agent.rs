@@ -5,7 +5,9 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 
-use crate::voice::config::{Access, Config, home};
+use crate::host;
+use crate::voice::config::{Access, Config};
+use crate::voice::install;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AgentEvent {
@@ -38,7 +40,15 @@ golem skill is listed. Run one golem command per Bash call, without cd, pipes or
 
 impl Agent {
     pub fn spawn(config: &Config, on_event: impl Fn(AgentEvent) + Send + 'static) -> Result<Self> {
-        let mut cmd = Command::new("claude");
+        // A user service does not always get the login shell's PATH.
+        let script = r#"PATH="$1:$HOME/.local/bin:$PATH"; shift; exec claude "$@""#;
+        let own = install::wrapper_dir();
+        let mut cmd = Command::from(host::program("sh").dir(config.directory()).args([
+            "-c",
+            script,
+            "sh",
+            &own.to_string_lossy(),
+        ]));
         cmd.args(["-p", "--verbose", "--include-partial-messages"])
             .args(["--input-format", "stream-json"])
             .args(["--output-format", "stream-json"])
@@ -54,11 +64,14 @@ impl Agent {
             }
             Access::Golem => {
                 prompt.push_str(GOLEM);
-                let exe = std::env::current_exe()?;
-                let exe = exe.to_string_lossy().replace('\'', r"'\''");
+                let golem = host::golem()
+                    .iter()
+                    .map(|a| crate::shell_quote(a))
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 let guard = json!({ "hooks": { "PreToolUse": [{
                     "matcher": "*",
-                    "hooks": [{ "type": "command", "command": format!("'{exe}' voice guard || exit 2") }],
+                    "hooks": [{ "type": "command", "command": format!("{golem} voice guard || exit 2") }],
                 }]}});
                 cmd.args(["--settings", &guard.to_string()]);
                 cmd.args(["--permission-mode", "default"])
@@ -73,15 +86,8 @@ impl Agent {
                 cmd.args(["--permission-mode", "bypassPermissions"]);
             }
         }
-        let path = std::env::var("PATH").unwrap_or_default();
         let mut child = cmd
             .args(["--append-system-prompt", &prompt])
-            .current_dir(config.directory())
-            // A user service does not always get the login shell's PATH.
-            .env(
-                "PATH",
-                format!("{}:{path}", home().join(".local/bin").display()),
-            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
