@@ -34,6 +34,15 @@
       "matchCurrentVersion": "/^v?0\\./",
       "matchUpdateTypes": ["minor"],
       "automerge": false
+    },
+    {
+      "description": "gpui 0.2 does not build with a newer libc, which zbus 6.8 requires",
+      "matchDepNames": ["libc"],
+      "allowedVersions": "<0.2.190"
+    },
+    {
+      "matchDepNames": ["zbus"],
+      "allowedVersions": "<6.8"
     }
   ],
   "customManagers": [

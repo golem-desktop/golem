@@ -35,7 +35,7 @@ No udev rule, no uinput, no root: input goes through Mutter's remote desktop API
 Download a binary from the [releases](https://github.com/golem-desktop/golem/releases), or build it:
 
 ```sh
-sudo apt install libpipewire-0.3-dev libclang-dev
+sudo apt install libpipewire-0.3-dev libclang-dev libxkbcommon-x11-dev
 cargo install --locked --git https://github.com/golem-desktop/golem
 ```
 
@@ -50,12 +50,17 @@ cargo install --locked --git https://github.com/golem-desktop/golem
 | `golem elements [APP]` | list the buttons, fields, links and text of the active app as `#N` |
 | `golem env` | print the environment that puts any program in the hidden desktop |
 | `golem down` | ask every app to quit, then stop the desktop |
+| `golem voice` | talk to Claude Code, see below |
 
 `golem act` takes commands such as `click 400 300`, `type "hello\n"`, `press ctrl+l`, `press #12`, `type #23 "text"` and `wait-for "Saved"`. See [commands](docs/commands.md) for all of them and [how it works](docs/architecture.md) for the design.
 
 ## With an agent
 
 [skill/SKILL.md](skill/SKILL.md) is an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that teaches an agent the loop: list elements first, act on them, wait on text instead of fixed delays, fall back to screenshots for canvas content. Copy it into `~/.claude/skills/golem/` for Claude Code.
+
+## By voice
+
+`golem voice on` lets you talk to Claude Code from your own desktop: hold a key, speak, and the answer is read aloud and shown in an overlay. Recognition and voice run locally. It is off by default and has a settings window in English, French, German and Spanish. See [voice](docs/voice.md).
 
 ## License
 
