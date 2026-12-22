@@ -46,7 +46,7 @@ Coordinates are pixels of the screenshot, 1280x800 by default (`--size WxH` when
 
 By default the pointer jumps straight to its target and keys follow each other with no delay: a page sees a single `mousemove` before a click. Bot checks (reCAPTCHA v3, Turnstile, DataDome...) score exactly that, so `golem act --human ...` (or `GOLEM_HUMAN=1`) moves and types like a person:
 
-- the pointer follows a bent curve from where it was, fast in the middle and slow at the end, in about 150 to 700 ms depending on the distance, and sometimes overshoots a far target before coming back;
+- the pointer follows a bent curve from where it was, reaching top speed in the first third and slowing down over the rest, in about 150 to 1100 ms depending on the distance; positions come every 7 to 10 ms, a long move sometimes hesitates for a moment, and a far target is sometimes overshot then corrected;
 - a click lands a pixel or two off, after a short pause, and the button stays down 50 to 110 ms;
 - keys stay down 25 to 70 ms, with 45 to 140 ms between them and longer pauses after a space or punctuation; uppercase letters get their own Shift press;
 - scroll notches come one at a time.

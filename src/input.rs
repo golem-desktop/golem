@@ -4,7 +4,7 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 
 use crate::command::{Button, Command};
-use crate::human::{self, Rng, STEP_MS};
+use crate::human::{self, Rng};
 use crate::mutter::Mutter;
 
 const BTN_LEFT: i32 = 0x110;
@@ -203,9 +203,9 @@ impl Input {
     async fn glide(&self, x: f64, y: f64) -> Result<()> {
         let from = *self.pos.lock().unwrap();
         let pts = human::path(&mut self.rng.lock().unwrap(), from, (x, y));
-        for (x, y) in pts {
+        for ((x, y), wait) in pts {
             self.motion(x, y).await?;
-            tokio::time::sleep(Duration::from_millis(STEP_MS)).await;
+            tokio::time::sleep(Duration::from_millis(wait)).await;
         }
         Ok(())
     }

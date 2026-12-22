@@ -1,7 +1,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Pointer reports come at about 125 Hz from a real mouse.
-pub const STEP_MS: u64 = 8;
+/// A real mouse reports at about 125 Hz, never on an exact clock.
+const STEP_MS: (f64, f64) = (7.0, 10.0);
 
 /// xorshift64*: enough randomness for timings, without a dependency.
 pub struct Rng(u64);
@@ -38,13 +38,16 @@ impl Rng {
 
 type Point = (f64, f64);
 
-/// Points to send every STEP_MS: a bent curve with a minimum-jerk speed profile (fast in the
-/// middle, slow at both ends), a duration that grows with distance as Fitts's law predicts,
-/// and sometimes an overshoot that is then corrected.
-pub fn path(rng: &mut Rng, from: Point, to: Point) -> Vec<Point> {
+/// A position to send, then how long to wait before the next one.
+pub type Step = (Point, u64);
+
+/// A bent curve with a minimum-jerk speed profile skewed so the hand reaches top speed early
+/// and spends longer homing in, a duration that grows with distance as Fitts's law predicts,
+/// sometimes a short hesitation on the way, and sometimes an overshoot that is then corrected.
+pub fn path(rng: &mut Rng, from: Point, to: Point) -> Vec<Step> {
     let d = dist(from, to);
     if d < 1.0 {
-        return vec![to];
+        return vec![(to, 0)];
     }
     if d > 250.0 && rng.unit() < 0.3 {
         let over = rng.range(0.03, 0.07);
@@ -59,10 +62,12 @@ pub fn path(rng: &mut Rng, from: Point, to: Point) -> Vec<Point> {
     segment(rng, from, to)
 }
 
-fn segment(rng: &mut Rng, from: Point, to: Point) -> Vec<Point> {
+fn segment(rng: &mut Rng, from: Point, to: Point) -> Vec<Step> {
     let d = dist(from, to);
     let ms = (90.0 + 110.0 * (d / 12.0 + 1.0).log2()) * rng.range(0.85, 1.15);
-    let n = ((ms / STEP_MS as f64) as usize).max(2);
+    let skew = rng.range(0.65, 0.85);
+    let pause_at = (d > 300.0 && rng.unit() < 0.15).then(|| rng.range(0.3, 0.7));
+    let mut paused = false;
     let (ux, uy) = ((to.0 - from.0) / d, (to.1 - from.1) / d);
     let (px, py) = (-uy, ux);
     let bend = d.min(400.0);
@@ -76,19 +81,30 @@ fn segment(rng: &mut Rng, from: Point, to: Point) -> Vec<Point> {
         from.0 + (to.0 - from.0) * 2.0 / 3.0 + px * c2,
         from.1 + (to.1 - from.1) * 2.0 / 3.0 + py * c2,
     );
-    (1..=n)
-        .map(|i| {
-            let t = i as f64 / n as f64;
-            let s = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
-            let (x, y) = bezier(from, p1, p2, to, s);
-            if i == n {
-                to
-            } else {
-                let shake = (1.0 - s).min(s) * 2.0;
-                (x + rng.around(0.8) * shake, y + rng.around(0.8) * shake)
-            }
-        })
-        .collect()
+    let mut steps = Vec::new();
+    let mut elapsed = 0.0;
+    loop {
+        let gap = rng.range(STEP_MS.0, STEP_MS.1);
+        elapsed += gap;
+        let t = (elapsed / ms).min(1.0);
+        let w = t.powf(skew);
+        let s = w * w * w * (10.0 - 15.0 * w + 6.0 * w * w);
+        if t >= 1.0 {
+            steps.push((to, gap as u64));
+            return steps;
+        }
+        let (x, y) = bezier(from, p1, p2, to, s);
+        let shake = (1.0 - s).min(s) * 2.0;
+        let mut wait = gap;
+        if pause_at.is_some_and(|p| t >= p) && !paused {
+            paused = true;
+            wait += rng.range(40.0, 120.0);
+        }
+        steps.push((
+            (x + rng.around(0.8) * shake, y + rng.around(0.8) * shake),
+            wait as u64,
+        ));
+    }
 }
 
 fn bezier(a: Point, b: Point, c: Point, d: Point, t: f64) -> Point {
@@ -122,16 +138,26 @@ mod tests {
     #[test]
     fn paths_end_on_target_and_take_longer_when_far() {
         let mut rng = Rng(42);
+        let total = |p: &[Step]| p.iter().map(|s| s.1).sum::<u64>();
         for _ in 0..200 {
             let near = path(&mut rng, (100.0, 100.0), (130.0, 110.0));
             let far = path(&mut rng, (100.0, 100.0), (1100.0, 700.0));
-            assert_eq!(*near.last().unwrap(), (130.0, 110.0));
-            assert_eq!(*far.last().unwrap(), (1100.0, 700.0));
-            assert!(near.len() < far.len());
-            assert!(far.len() as u64 * STEP_MS < 1500);
-            assert!(far.iter().all(|p| p.0 > -300.0 && p.0 < 1600.0));
+            assert_eq!(near.last().unwrap().0, (130.0, 110.0));
+            assert_eq!(far.last().unwrap().0, (1100.0, 700.0));
+            assert!(total(&near) < total(&far));
+            assert!(total(&far) < 1800);
+            assert!(far.iter().all(|s| s.0.0 > -300.0 && s.0.0 < 1600.0));
+            assert!(far.iter().all(|s| (7..=130).contains(&s.1)));
         }
-        assert_eq!(path(&mut rng, (5.0, 5.0), (5.0, 5.0)), [(5.0, 5.0)]);
+        assert_eq!(path(&mut rng, (5.0, 5.0), (5.0, 5.0)), [((5.0, 5.0), 0)]);
+    }
+
+    #[test]
+    fn speed_peaks_early() {
+        let mut rng = Rng(7);
+        let pts = segment(&mut rng, (0.0, 0.0), (1000.0, 0.0));
+        let half = pts.iter().position(|s| s.0.0 >= 500.0).unwrap();
+        assert!(half < pts.len() / 2);
     }
 
     #[test]
