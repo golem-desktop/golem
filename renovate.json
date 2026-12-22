@@ -53,6 +53,13 @@
       "matchStrings": ["zizmorcore/zizmor-action@\\S+ # \\S+\\s+with:\\s+version: (?<currentValue>\\S+)"],
       "depNameTemplate": "zizmor",
       "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "nfpm version installed with go",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["go install (?<depName>github\\.com/goreleaser/nfpm/v2)/cmd/nfpm@(?<currentValue>v\\S+)"],
+      "datasourceTemplate": "go"
     }
   ]
 }

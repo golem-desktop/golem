@@ -5,7 +5,7 @@ use ashpd::desktop::global_shortcuts::{
 use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
-use crate::voice::install::APP_ID;
+use crate::host::{self, APP_ID};
 use rust_i18n::t;
 
 const TALK: &str = "talk";
@@ -55,7 +55,8 @@ pub async fn watch(
                     .await;
                 if asked.is_err() {
                     // Portals before version 2 leave this to the system settings.
-                    let _ = std::process::Command::new("gnome-control-center")
+                    let _ = host::program("gnome-control-center")
+                        .detached()
                         .args(["applications", APP_ID])
                         .spawn();
                 }

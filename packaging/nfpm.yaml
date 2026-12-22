@@ -1,0 +1,75 @@
+name: golem
+arch: ${ARCH}
+version: ${VERSION}
+section: utils
+maintainer: golem-desktop <golem-desktop@users.noreply.github.com>
+description: |
+  Hidden GNOME desktop that an agent drives from the command line
+  golem starts a headless GNOME Shell with a virtual screen, then takes
+  clicks, keystrokes and screenshots from the shell. It can also be used by
+  voice.
+homepage: https://github.com/golem-desktop/golem
+license: GPL-3.0-or-later
+umask: 0o022
+
+contents:
+  - src: target/release/golem
+    dst: /usr/bin/golem
+    file_info:
+      mode: 0755
+  - src: target/package/usr/share/gnome-shell/extensions/golem@golem-desktop.github.io/
+    dst: /usr/share/gnome-shell/extensions/golem@golem-desktop.github.io
+    type: tree
+  - src: target/package/usr/share/applications/io.github.golem_desktop.golem.desktop
+    dst: /usr/share/applications/io.github.golem_desktop.golem.desktop
+  - src: target/package/usr/share/icons/hicolor/scalable/apps/io.github.golem_desktop.golem.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.golem_desktop.golem.svg
+  - src: target/package/usr/lib/systemd/user/golem-voice.service
+    dst: /usr/lib/systemd/user/golem-voice.service
+  - src: packaging/io.github.golem_desktop.golem.metainfo.xml
+    dst: /usr/share/metainfo/io.github.golem_desktop.golem.metainfo.xml
+  - src: skill/
+    dst: /usr/share/golem/skill
+    type: tree
+  - src: README.md
+    dst: /usr/share/doc/golem/README.md
+  - src: packaging/copyright
+    dst: /usr/share/doc/golem/copyright
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/licenses/golem/LICENSE
+    packager: rpm
+
+overrides:
+  deb:
+    depends:
+      - gnome-shell (>= 48)
+      - dbus-daemon
+      - pipewire
+      - at-spi2-core
+      - libc6 (>= 2.39)
+      - libstdc++6
+      - libpipewire-0.3-0t64 | libpipewire-0.3-0
+      - libxcb1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - curl
+      - bzip2
+    recommends:
+      - xdg-desktop-portal-gnome
+  rpm:
+    depends:
+      - gnome-shell >= 48
+      - /usr/bin/dbus-daemon
+      - pipewire
+      - at-spi2-core
+      - libc.so.6(GLIBC_2.39)(64bit)
+      - libstdc++.so.6()(64bit)
+      - libpipewire-0.3.so.0()(64bit)
+      - libxcb.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - curl
+      - bzip2
+    recommends:
+      - xdg-desktop-portal-gnome

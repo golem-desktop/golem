@@ -32,7 +32,22 @@ No udev rule, no uinput, no root: input goes through Mutter's remote desktop API
 
 ## Install
 
-Download a binary from the [releases](https://github.com/golem-desktop/golem/releases), or build it:
+The [releases](https://github.com/golem-desktop/golem/releases) have a `.deb`, an `.rpm`, a `.flatpak` and a plain binary, for x86-64 and ARM64.
+
+```sh
+sudo apt install ./golem_*.deb       # Ubuntu 25.04, Debian 13 or later
+sudo dnf install ./golem-*.rpm       # Fedora 42 or later
+flatpak install ./golem_*.flatpak    # then: flatpak run io.github.golem_desktop.golem
+```
+
+GNOME Shell and the apps golem drives run outside the Flatpak, so it may start any program on your machine: it is a way to install golem, not a sandbox. For a `golem` command that agents find too:
+
+```sh
+printf '#!/bin/sh\nexec flatpak run io.github.golem_desktop.golem "$@"\n' > ~/.local/bin/golem
+chmod +x ~/.local/bin/golem
+```
+
+To build it:
 
 ```sh
 sudo apt install libpipewire-0.3-dev libclang-dev libxkbcommon-x11-dev
