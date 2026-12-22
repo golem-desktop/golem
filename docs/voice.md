@@ -6,9 +6,11 @@ Speech recognition and the voice run on your machine. Only the text of what you 
 
 ## Turn it on
 
-You need GNOME 48 or later on Wayland with XWayland, `claude` signed in, and `curl`. Then run `golem voice on`, or open "Golem Voice" from the app grid once `golem voice` has run.
+You need GNOME 48 or later on Wayland, `claude` signed in, and `curl`. Then run `golem voice on`, or open "Golem Voice" from the app grid once `golem voice` has run.
 
 The first start downloads the voice models (620 MB) into `~/.local/share/golem/models`, then GNOME asks you to confirm the shortcut (Super+Alt+Space by default).
+
+The overlay is a GNOME Shell extension that `golem voice on` installs and enables. The Shell only finds new extensions when it starts, so log out and back in once. Until then, answers come as notifications.
 
 It is off until you turn it on. When off, no voice process runs. When on, it keeps the models in memory (about 1.1 GB). The microphone opens only while you talk, and the top bar shows it.
 
@@ -49,5 +51,5 @@ The code is in `src/voice/`:
 - `audio.rs`: PipeWire, for the microphone and the speakers. `GOLEM_VOICE_MIC` and `GOLEM_VOICE_SPEAKERS` pick a node by name.
 - `speech.rs`: Parakeet v3 for recognition and Supertonic 3 for the voice, through sherpa-onnx, on the CPU.
 - `agent.rs`: one `claude -p` process with streamed JSON both ways; `guard.rs` is its hook.
-- `overlay.rs`: a GPUI window through XWayland, because GNOME lets no Wayland window place itself above the others.
+- `overlay.rs`: a D-Bus service that `extension/`, the GNOME Shell extension, draws from. GNOME lets no Wayland window place itself above the others, so the Shell has to draw it.
 - `settings.rs`: the GPUI settings window.

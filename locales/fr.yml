@@ -22,6 +22,7 @@ hint:
   agent_gone: Claude Code s'est arrêté
   no_shortcut: "Raccourci indisponible : %{error}"
   new_conversation: Nouvelle conversation
+  relogin: "L'affichage est une extension GNOME : ferme ta session et rouvre-la une fois pour la charger. D'ici là, les réponses arrivent en notifications."
 tray:
   talk: Parler
   send: Envoyer
@@ -59,6 +60,7 @@ settings:
   sample: Bonjour, c'est avec cette voix que je te répondrai.
   screen: Écran
   overlay: Afficher les réponses par-dessus les fenêtres
+  overlay_help: "Affiché par une extension GNOME, chargée à ta prochaine connexion. D'ici là, les réponses arrivent en notifications."
   corner: Position
   corner_top_left: En haut à gauche
   corner_top: En haut au centre

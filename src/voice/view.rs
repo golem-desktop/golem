@@ -1,8 +1,8 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::voice::config::Corner;
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum State {
     #[default]
@@ -33,8 +33,8 @@ impl State {
     }
 }
 
-/// What the overlay draws, sent as one JSON line per change.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+/// What the overlay draws, sent as JSON at each change.
+#[derive(Serialize, Clone, Debug, PartialEq, Default)]
 pub struct View {
     pub shown: bool,
     pub state: State,

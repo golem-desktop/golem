@@ -23,11 +23,12 @@ pub enum Access {
     Full,
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Corner {
     TopLeft,
     Top,
+    #[default]
     TopRight,
 }
 

@@ -22,6 +22,7 @@ hint:
   agent_gone: Claude Code wurde beendet
   no_shortcut: "Tastenkürzel nicht verfügbar: %{error}"
   new_conversation: Neue Unterhaltung
+  relogin: "Die Einblendung ist eine GNOME-Erweiterung: Melde dich einmal ab und wieder an, um sie zu laden. Bis dahin kommen die Antworten als Benachrichtigungen."
 tray:
   talk: Sprechen
   send: Senden
@@ -59,6 +60,7 @@ settings:
   sample: Hallo, mit dieser Stimme werde ich dir antworten.
   screen: Bildschirm
   overlay: Antworten über den anderen Fenstern anzeigen
+  overlay_help: "Angezeigt von einer GNOME-Erweiterung, die bei der nächsten Anmeldung geladen wird. Bis dahin kommen die Antworten als Benachrichtigungen."
   corner: Position
   corner_top_left: Oben links
   corner_top: Oben mittig

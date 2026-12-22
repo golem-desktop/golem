@@ -22,6 +22,7 @@ hint:
   agent_gone: Claude Code stopped
   no_shortcut: "Shortcut unavailable: %{error}"
   new_conversation: New conversation
+  relogin: "The overlay is a GNOME extension: log out and back in once to load it. Until then, answers come as notifications."
 tray:
   talk: Talk
   send: Send
@@ -59,6 +60,7 @@ settings:
   sample: Hello, this is how I will answer you.
   screen: Screen
   overlay: Show answers over the other windows
+  overlay_help: "Drawn by a GNOME extension, loaded at your next login. Until then, answers come as notifications."
   corner: Position
   corner_top_left: Top left
   corner_top: Top centre
