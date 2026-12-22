@@ -51,5 +51,5 @@ The code is in `src/voice/`:
 - `audio.rs`: PipeWire, for the microphone and the speakers. `GOLEM_VOICE_MIC` and `GOLEM_VOICE_SPEAKERS` pick a node by name.
 - `speech.rs`: Parakeet v3 for recognition and Supertonic 3 for the voice, through sherpa-onnx, on the CPU.
 - `agent.rs`: one `claude -p` process with streamed JSON both ways; `guard.rs` is its hook.
-- `overlay.rs`: a D-Bus service that `extension/`, the GNOME Shell extension, draws from. GNOME lets no Wayland window place itself above the others, so the Shell has to draw it. The text goes to the extension alone, never broadcast on the bus.
+- `overlay.rs`: a D-Bus service that `extension/`, the GNOME Shell extension, draws from. GNOME lets no Wayland window place itself above the others, so the Shell has to draw it.
 - `settings.rs`: the GPUI settings window.

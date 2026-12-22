@@ -78,16 +78,10 @@ impl Overlay {
 
     pub async fn draw(&self, view: &View) -> Result<()> {
         let json = serde_json::to_string(view)?;
-        let client = {
-            let mut s = self.shared.lock().unwrap();
-            s.view.clone_from(&json);
-            s.client.clone()
-        };
-        // Sent to the extension alone: these are private conversations.
-        if let Some(client) = client {
-            let emitter = SignalEmitter::new(&self.bus, PATH)?.set_destination(client.into());
-            Service::view(&emitter, &json).await?;
-        }
+        self.shared.lock().unwrap().view.clone_from(&json);
+        // Broadcast, because the proxy of a Flatpak drops signals meant for a single client.
+        let emitter = SignalEmitter::new(&self.bus, PATH)?;
+        Service::view(&emitter, &json).await?;
         Ok(())
     }
 }
