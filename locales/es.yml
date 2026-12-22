@@ -22,6 +22,7 @@ hint:
   agent_gone: Claude Code se ha detenido
   no_shortcut: "Atajo no disponible: %{error}"
   new_conversation: Nueva conversación
+  relogin: "La ventana flotante es una extensión de GNOME: cierra la sesión y vuelve a entrar una vez para cargarla. Mientras tanto, las respuestas llegan como notificaciones."
 tray:
   talk: Hablar
   send: Enviar
@@ -59,6 +60,7 @@ settings:
   sample: Hola, esta es la voz con la que te responderé.
   screen: Pantalla
   overlay: Mostrar las respuestas sobre las demás ventanas
+  overlay_help: "Lo muestra una extensión de GNOME, que se carga al volver a iniciar sesión. Mientras tanto, las respuestas llegan como notificaciones."
   corner: Posición
   corner_top_left: Arriba a la izquierda
   corner_top: Arriba en el centro

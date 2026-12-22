@@ -1,0 +1,7 @@
+{
+  "uuid": "golem@golem-desktop.github.io",
+  "name": "Golem Voice",
+  "description": "Shows what Golem Voice hears and answers over the other windows.",
+  "url": "https://github.com/golem-desktop/golem",
+  "shell-version": ["48", "49", "50", "51"]
+}
