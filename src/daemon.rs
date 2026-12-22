@@ -27,6 +27,8 @@ pub enum Request {
     Act {
         lines: Vec<String>,
         shot: bool,
+        #[serde(default)]
+        human: bool,
     },
     Run {
         argv: Vec<String>,
@@ -91,16 +93,12 @@ pub async fn serve(width: u32, height: u32) -> Result<()> {
     let mutter = Mutter::start(&conn, "Meta-0").await?;
     let frames = capture::spawn(mutter.node_id, 30);
     // The pointer starts in the top-left hot corner, where the first move would open the overview.
-    mutter
-        .motion(width as f64 / 2.0, height as f64 / 2.0)
-        .await?;
+    let centre = (width as f64 / 2.0, height as f64 / 2.0);
+    mutter.motion(centre.0, centre.1).await?;
     // Mutter drops the first key event of a new virtual keyboard; spend it on a lone Shift.
     mutter.keysym(0xffe1, true).await?;
     mutter.keysym(0xffe1, false).await?;
-    let input = Input {
-        mutter,
-        logical: (width as f64, height as f64),
-    };
+    let input = Input::new(mutter, (width as f64, height as f64), centre);
     let _ = std::fs::remove_file(&sock);
     let listener = UnixListener::bind(&sock)?;
     eprintln!("desktop {width}x{height} up in {:?}", t0.elapsed());
@@ -235,13 +233,15 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
             *a.elements.lock().await = els;
             json!({ "app": app, "elements": lines, "ms": t.elapsed().as_millis() })
         }
-        Request::Act { lines, shot } => {
+        Request::Act { lines, shot, human } => {
             let before = a.frames.with(|f| f.map(|f| f.seq)).unwrap_or(0);
             let mut done = Vec::new();
             for line in &lines {
                 for l in line.lines().map(str::trim).filter(|l| !l.is_empty()) {
                     let cmd = command::parse(l).with_context(|| format!("{l:?}"))?;
-                    let note = run_one(a, &cmd).await.with_context(|| format!("{l:?}"))?;
+                    let note = run_one(a, &cmd, human)
+                        .await
+                        .with_context(|| format!("{l:?}"))?;
                     done.push(match note {
                         Some(n) => format!("{l} -> {n}"),
                         None => l.to_string(),
@@ -262,7 +262,7 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
     })
 }
 
-async fn run_one(a: &Agent, cmd: &command::Command) -> Result<Option<String>> {
+async fn run_one(a: &Agent, cmd: &command::Command, human: bool) -> Result<Option<String>> {
     use command::Command::*;
     match cmd {
         PressElement(n) => a.atspi().await?.press(&a.element(*n).await?).await?,
@@ -273,7 +273,11 @@ async fn run_one(a: &Agent, cmd: &command::Command) -> Result<Option<String>> {
             if !at.set_text(&el, text).await? {
                 at.focus(&el).await?;
                 a.input
-                    .run(&Type(text.clone()), (a.desktop.width, a.desktop.height))
+                    .run(
+                        &Type(text.clone()),
+                        (a.desktop.width, a.desktop.height),
+                        human,
+                    )
                     .await?;
             }
         }
@@ -285,7 +289,7 @@ async fn run_one(a: &Agent, cmd: &command::Command) -> Result<Option<String>> {
         WaitIdle(timeout) => return wait_idle(&a.frames, *timeout).await.map(Some),
         other => {
             a.input
-                .run(other, (a.desktop.width, a.desktop.height))
+                .run(other, (a.desktop.width, a.desktop.height), human)
                 .await?
         }
     }

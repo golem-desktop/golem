@@ -54,6 +54,8 @@ golem act 'press ctrl+l' 'type "https://en.wikipedia.org\n"' 'wait-for "Welcome 
 
 `golem act --no-shot ...` skips the screenshot. `golem act -` reads commands from stdin.
 
+On a site that checks for bots (captcha, "unusual activity" page, login that keeps failing), use `golem act --human ...`: curved pointer moves, held clicks and uneven typing, at about 0.3 s per click. Element commands (`press #N`, `type #N`) stay instant, so on such sites prefer clicks and `type "text"`.
+
 ## Things to know
 
 - Before typing text, make sure a text field has focus (click it first). Web apps such as Jira, Gmail or GitHub treat stray letters as shortcuts: `c` opens Jira's create form.

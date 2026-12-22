@@ -41,3 +41,14 @@ Coordinates are pixels of the screenshot, 1280x800 by default (`--size WxH` when
 | `wait-for idle [MS]` | until the screen has not repainted for 300 ms |
 
 `MS` defaults to 15000; past it the command fails. In a browser, `wait-for` only looks at the page content, since the window title and the tab show the new title before the page is there. The elements seen by the last poll become the `#N` targets, so `wait-for "Save"` can be followed by `press #N` in the same `act` once you know the number.
+
+## Human pace
+
+By default the pointer jumps straight to its target and keys follow each other with no delay: a page sees a single `mousemove` before a click. Bot checks (reCAPTCHA v3, Turnstile, DataDome...) score exactly that, so `golem act --human ...` (or `GOLEM_HUMAN=1`) moves and types like a person:
+
+- the pointer follows a bent curve from where it was, fast in the middle and slow at the end, in about 150 to 700 ms depending on the distance, and sometimes overshoots a far target before coming back;
+- a click lands a pixel or two off, after a short pause, and the button stays down 50 to 110 ms;
+- keys stay down 25 to 70 ms, with 45 to 140 ms between them and longer pauses after a space or punctuation; uppercase letters get their own Shift press;
+- scroll notches come one at a time.
+
+It costs about 0.3 s per click and 0.1 s per typed character. `press #N`, `focus #N` and `type #N` go through the accessibility tree and stay instant; `type #N` falls back to human typing when the field refuses the text. Characters that need Shift on the current layout other than uppercase letters (`.` on AZERTY, for instance) still get Shift in the same instant as the key.
