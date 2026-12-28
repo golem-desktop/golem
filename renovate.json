@@ -43,6 +43,11 @@
     {
       "matchDepNames": ["zbus"],
       "allowedVersions": "<6.8"
+    },
+    {
+      "description": "tokio 1.55 requires mio 1.2.5, which requires that libc too",
+      "matchDepNames": ["tokio"],
+      "allowedVersions": "<1.55"
     }
   ],
   "customManagers": [
