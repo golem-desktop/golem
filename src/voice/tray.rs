@@ -3,6 +3,7 @@ use ksni::menu::StandardItem;
 use rust_i18n::t;
 use tokio::sync::mpsc::UnboundedSender;
 
+use crate::host;
 use crate::voice::daemon::Event;
 use crate::voice::install;
 use crate::voice::view::State;
@@ -21,6 +22,8 @@ impl Tray {
             title: State::Loading.label(),
         };
         tray.assume_sni_available(true)
+            // A sandbox may not own the name the protocol asks for.
+            .disable_dbus_name(host::flatpak())
             .spawn()
             .await
             .inspect_err(|e| eprintln!("tray: {e}"))

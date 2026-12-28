@@ -49,6 +49,9 @@ pub enum Cmd {
     Daemon,
     #[command(hide = true)]
     Guard,
+    /// Write the files a distribution package puts under /usr.
+    #[command(hide = true)]
+    Package { usr: std::path::PathBuf },
 }
 
 pub fn run(command: Option<Cmd>) -> Result<()> {
@@ -61,6 +64,7 @@ pub fn run(command: Option<Cmd>) -> Result<()> {
     let one_line = |t: Vec<String>| t.join(" ").replace(['\n', '\r'], " ");
     let line = match command {
         Cmd::Guard => unreachable!(),
+        Cmd::Package { usr } => return install::package(&usr),
         Cmd::Settings => {
             install::files()?;
             settings::run(config);

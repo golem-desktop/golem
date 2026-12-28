@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.golem_desktop.golem</id>
+  <name>Golem Voice</name>
+  <summary>Talk to an agent that has its own hidden desktop</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.golem_desktop">
+    <name>golem-desktop</name>
+  </developer>
+  <description>
+    <p>Hold a key, speak, and Claude Code answers aloud and in an overlay. It can drive graphical apps in a hidden GNOME desktop, so your own screen, mouse and keyboard stay yours.</p>
+    <p>Speech recognition and the voice run on your machine. You need GNOME 48 or later and Claude Code, installed and signed in.</p>
+  </description>
+  <launchable type="desktop-id">io.github.golem_desktop.golem.desktop</launchable>
+  <url type="homepage">https://github.com/golem-desktop/golem</url>
+  <url type="bugtracker">https://github.com/golem-desktop/golem/issues</url>
+  <provides>
+    <binary>golem</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

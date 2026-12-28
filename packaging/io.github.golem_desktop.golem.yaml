@@ -1,0 +1,42 @@
+id: io.github.golem_desktop.golem
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: golem
+branch: stable
+
+build-options:
+  no-debuginfo: true
+  strip: false
+
+finish-args:
+  # GNOME Shell, Claude Code and the driven apps run on the machine, so this Flatpak is a way to
+  # install golem and not a sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+  - --filesystem=xdg-run/golem:create
+  - --filesystem=xdg-run/golem-voice:create
+  - --filesystem=xdg-run/pipewire-0
+  - --filesystem=xdg-run/at-spi
+  - --filesystem=xdg-config/systemd/user:create
+  - --filesystem=xdg-data/gnome-shell/extensions:create
+
+modules:
+  # The release binary, the same as in the other packages.
+  - name: golem
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 golem -t /app/bin
+      - install -Dm644 io.github.golem_desktop.golem.metainfo.xml -t /app/share/metainfo
+      - cp -r share/applications share/icons /app/share
+    sources:
+      - type: file
+        path: ../target/release/golem
+      - type: file
+        path: io.github.golem_desktop.golem.metainfo.xml
+      - type: dir
+        path: ../target/package/usr/share
+        dest: share

@@ -5,6 +5,8 @@ use anyhow::{Context, Result, bail};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 
+use crate::host;
+
 /// Services the hidden session may start on demand. Leaving out online accounts, Evolution,
 /// file indexing and the keyring keeps it light and keeps it off the user's own accounts.
 const SERVICES: &[&str] = &[
@@ -26,7 +28,8 @@ fn bus_config() -> Result<std::path::PathBuf> {
     for name in SERVICES {
         let src =
             std::path::Path::new("/usr/share/dbus-1/services").join(format!("{name}.service"));
-        if src.exists() {
+        // A Flatpak does not see the services of the machine; the bus skips the missing ones.
+        if src.exists() || host::flatpak() {
             std::os::unix::fs::symlink(&src, dir.join(format!("{name}.service")))?;
         }
     }
@@ -39,7 +42,7 @@ fn bus_config() -> Result<std::path::PathBuf> {
 <busconfig>
   <type>session</type>
   <keep_umask/>
-  <listen>unix:tmpdir=/tmp</listen>
+  <listen>unix:path={}/bus</listen>
   <auth>EXTERNAL</auth>
   <servicedir>{}</servicedir>
   <policy context="default">
@@ -49,6 +52,7 @@ fn bus_config() -> Result<std::path::PathBuf> {
   </policy>
 </busconfig>
 "#,
+            host::runtime_dir().display(),
             dir.display()
         ),
     )?;
@@ -68,9 +72,9 @@ pub struct Desktop {
 impl Desktop {
     pub async fn start(width: u32, height: u32) -> Result<Self> {
         let config = bus_config()?;
-        let mut dbus = Command::new("dbus-daemon")
-            .arg(format!("--config-file={}", config.display()))
-            .args(["--nofork", "--nopidfile", "--print-address=1"])
+        let config = format!("--config-file={}", config.display());
+        let args = [&config, "--nofork", "--nopidfile", "--print-address=1"];
+        let mut dbus = Command::from(host::program("dbus-daemon").args(args))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .kill_on_drop(true)
@@ -84,20 +88,21 @@ impl Desktop {
 
         let wayland = format!("golem-{}", std::process::id());
         let log = std::fs::File::create(crate::state_dir().join("shell.log"))?;
-        let shell = Command::new("gnome-shell")
+        let shell = host::program("gnome-shell")
+            .env("DBUS_SESSION_BUS_ADDRESS", &bus)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .unset("DISPLAY")
+            .unset("WAYLAND_DISPLAY")
             .args([
                 "--headless",
                 "--wayland",
                 "--no-x11",
                 "--wayland-display",
                 &wayland,
-            ])
-            .arg("--virtual-monitor")
-            .arg(format!("{width}x{height}"))
-            .env("DBUS_SESSION_BUS_ADDRESS", &bus)
-            .env("XDG_SESSION_TYPE", "wayland")
-            .env_remove("DISPLAY")
-            .env_remove("WAYLAND_DISPLAY")
+                "--virtual-monitor",
+                &format!("{width}x{height}"),
+            ]);
+        let shell = Command::from(shell)
             .stdin(Stdio::null())
             .stdout(log.try_clone()?)
             .stderr(log)

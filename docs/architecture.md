@@ -11,6 +11,8 @@
 
 Apps get the hidden desktop through their environment: `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, and the variables that switch GTK, Qt, Firefox and Electron to Wayland and turn accessibility on. `golem env` prints them.
 
+In a Flatpak, `src/host.rs` starts everything that belongs to the machine (GNOME Shell, the bus, the apps, `claude`) through `flatpak-spawn --host`. The bus and the control socket are in `$XDG_RUNTIME_DIR/golem`, which both sides see.
+
 ## Input
 
 Clicks and keys are sent to Mutter as absolute pointer motion, button and keysym events. Text is typed keysym by keysym, with Unicode keysyms for characters outside Latin-1, so the keyboard layout does not matter.

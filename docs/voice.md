@@ -29,7 +29,7 @@ It is off until you turn it on. When off, no voice process runs. When on, it kee
 | `golem voice say "..."` | read a text aloud |
 | `golem voice new` | start another conversation |
 
-The settings cover the talk mode (hold, or press twice), the interface language, the voice and its speed, the overlay, the model, and what the agent may do. They are stored in `~/.config/golem/voice.toml`.
+The settings cover the talk mode (hold, or press twice), the interface language, the voice and its speed, the overlay, the model, and what the agent may do. They are stored in `~/.config/golem/voice.toml`. The Flatpak keeps its settings and models in `~/.var/app/io.github.golem_desktop.golem`.
 
 ## What the agent may do
 

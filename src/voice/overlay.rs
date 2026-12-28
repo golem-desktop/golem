@@ -6,8 +6,8 @@ use zbus::message::Header;
 use zbus::names::OwnedUniqueName;
 use zbus::object_server::SignalEmitter;
 
+use crate::host::APP_ID;
 use crate::voice::daemon::{Event, Events};
-use crate::voice::install::APP_ID;
 use crate::voice::view::View;
 
 const PATH: &str = "/io/github/golem_desktop/golem";

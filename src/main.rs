@@ -3,6 +3,7 @@ mod capture;
 mod command;
 mod daemon;
 mod desktop;
+mod host;
 mod human;
 mod input;
 mod mutter;
@@ -135,7 +136,7 @@ async fn run(cli: Cli) -> Result<()> {
         _ => {}
     }
 
-    if daemon::ensure_running(&std::env::current_exe()?, width, height).await? {
+    if daemon::ensure_running(width, height).await? {
         eprintln!("hidden desktop started");
     }
 
@@ -155,7 +156,10 @@ async fn run(cli: Cli) -> Result<()> {
         }
         Cmd::Run { argv } => {
             let v = daemon::request(&Request::Run { argv }).await?;
-            println!("started pid {}", v["pid"]);
+            match v["pid"].as_u64() {
+                Some(pid) => println!("started pid {pid}"),
+                None => println!("started"),
+            }
         }
         Cmd::Elements { app, hidden, all } => {
             let v = daemon::request(&Request::Elements { app, all, hidden }).await?;
