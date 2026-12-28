@@ -34,6 +34,20 @@
       "matchCurrentVersion": "/^v?0\\./",
       "matchUpdateTypes": ["minor"],
       "automerge": false
+    },
+    {
+      "description": "gpui 0.2 does not build with a newer libc, which zbus 6.8 requires",
+      "matchDepNames": ["libc"],
+      "allowedVersions": "<0.2.190"
+    },
+    {
+      "matchDepNames": ["zbus"],
+      "allowedVersions": "<6.8"
+    },
+    {
+      "description": "tokio 1.55 requires mio 1.2.5, which requires that libc too",
+      "matchDepNames": ["tokio"],
+      "allowedVersions": "<1.55"
     }
   ],
   "customManagers": [

@@ -1,0 +1,77 @@
+_version: 1
+language_name: Français
+app:
+  comment: Parler à ton agent
+  talk: Parler à l'agent
+state:
+  loading: Chargement des modèles vocaux…
+  downloading: "Téléchargement des modèles vocaux : %{percent} %"
+  ready: Prêt
+  listening: J'écoute…
+  transcribing: Transcription…
+  thinking: Je réfléchis…
+  working: Je m'en occupe…
+  speaking: Je réponds…
+  error: Problème
+  off: Désactivé
+hint:
+  hold: Maintiens le raccourci pendant que tu parles
+  nothing_heard: Je n'ai rien entendu
+  silent_mic: Le micro n'a transmis aucun son
+  stopped: Arrêté
+  agent_gone: Claude Code s'est arrêté
+  no_shortcut: "Raccourci indisponible : %{error}"
+  new_conversation: Nouvelle conversation
+tray:
+  talk: Parler
+  send: Envoyer
+  stop: Arrêter
+  new: Nouvelle conversation
+  settings: Réglages
+  disable: Désactiver
+settings:
+  title: Réglages de Golem Voice
+  general: Général
+  answers: Réponses
+  agent: Agent
+  activation: Activation
+  enabled: Commande vocale
+  enabled_help: Démarre avec ta session. Désactivée, rien ne tourne et le micro reste fermé.
+  status: État
+  mode: Mode de parole
+  mode_help: "Avec le premier, tu maintiens le raccourci pendant que tu parles (push-to-talk), et un appui bref coupe la réponse et la tâche en cours."
+  mode_hold: Maintenir pour parler
+  mode_toggle: Un appui, puis un autre
+  shortcut: Raccourci
+  shortcut_change: Modifier…
+  shortcut_none: Non défini
+  interface: Interface
+  ui_language: Langue de l'interface
+  ui_language_auto: Langue du système
+  spoken: Voix
+  speak: Lire les réponses à voix haute
+  language: Langue de la voix
+  language_help: La reconnaissance vocale détecte toute seule la langue que tu parles.
+  voice: Voix
+  voice_n: Voix %{n}
+  speed: Vitesse
+  listen: Écouter
+  sample: Bonjour, c'est avec cette voix que je te répondrai.
+  screen: Écran
+  overlay: Afficher les réponses par-dessus les fenêtres
+  corner: Position
+  corner_top_left: En haut à gauche
+  corner_top: En haut au centre
+  corner_top_right: En haut à droite
+  linger: Durée d'affichage après la réponse (secondes)
+  claude: Claude Code
+  model: Modèle
+  model_help: Haiku répond le plus vite.
+  model_default: Celui de Claude Code
+  access: Ce que l'agent peut faire
+  access_help: "Golem : lire des fichiers, chercher sur le web et piloter le bureau caché, où il peut lancer n'importe quel programme avec tes droits. Tout : exécuter toute commande sans demander."
+  access_chat: Discuter
+  access_golem: Golem
+  access_full: Tout
+  directory: Dossier de travail
+  directory_help: Vide pour ton dossier personnel.

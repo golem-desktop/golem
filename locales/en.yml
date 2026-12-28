@@ -1,0 +1,77 @@
+_version: 1
+language_name: English
+app:
+  comment: Talk to your agent
+  talk: Talk to the agent
+state:
+  loading: Loading the voice models…
+  downloading: "Downloading the voice models: %{percent}%"
+  ready: Ready
+  listening: Listening…
+  transcribing: Transcribing…
+  thinking: Thinking…
+  working: Working…
+  speaking: Speaking…
+  error: Problem
+  off: Off
+hint:
+  hold: Hold the shortcut while you talk
+  nothing_heard: I did not hear anything
+  silent_mic: The microphone gave no sound
+  stopped: Stopped
+  agent_gone: Claude Code stopped
+  no_shortcut: "Shortcut unavailable: %{error}"
+  new_conversation: New conversation
+tray:
+  talk: Talk
+  send: Send
+  stop: Stop
+  new: New conversation
+  settings: Settings
+  disable: Turn off
+settings:
+  title: Golem Voice settings
+  general: General
+  answers: Answers
+  agent: Agent
+  activation: Activation
+  enabled: Voice control
+  enabled_help: Starts with your session. When off, nothing runs and the microphone stays closed.
+  status: Status
+  mode: Talk mode
+  mode_help: "With the first one, hold the shortcut while you talk (push-to-talk); a quick tap stops the answer and the task in progress."
+  mode_hold: Hold to talk
+  mode_toggle: Press, then press again
+  shortcut: Shortcut
+  shortcut_change: Change…
+  shortcut_none: Not set
+  interface: Interface
+  ui_language: Interface language
+  ui_language_auto: System language
+  spoken: Voice
+  speak: Read answers aloud
+  language: Language of the voice
+  language_help: Speech recognition detects the language you speak by itself.
+  voice: Voice
+  voice_n: Voice %{n}
+  speed: Speed
+  listen: Listen
+  sample: Hello, this is how I will answer you.
+  screen: Screen
+  overlay: Show answers over the other windows
+  corner: Position
+  corner_top_left: Top left
+  corner_top: Top centre
+  corner_top_right: Top right
+  linger: Time on screen after the answer (seconds)
+  claude: Claude Code
+  model: Model
+  model_help: Haiku answers fastest.
+  model_default: Claude Code default
+  access: What the agent may do
+  access_help: "Golem: read files, search the web and drive the hidden desktop, where it can start any program as you. Everything: run any command without asking."
+  access_chat: Talk only
+  access_golem: Golem
+  access_full: Everything
+  directory: Working folder
+  directory_help: Empty for your home folder.

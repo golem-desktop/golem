@@ -6,6 +6,7 @@ mod desktop;
 mod human;
 mod input;
 mod mutter;
+mod voice;
 
 use std::io::Read;
 use std::path::PathBuf;
@@ -13,6 +14,8 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use daemon::Request;
+
+rust_i18n::i18n!("locales", fallback = "en");
 
 const COMMANDS: &str = "\
 Commands for `golem act` (coordinates are screenshot pixels):
@@ -80,6 +83,11 @@ enum Cmd {
     },
     /// Print the environment that puts a program in the hidden desktop.
     Env,
+    /// Talk to Claude Code: hold a key, speak, and hear or read the answer.
+    Voice {
+        #[command(subcommand)]
+        command: Option<voice::Cmd>,
+    },
     #[command(hide = true)]
     Daemon,
 }
@@ -100,9 +108,16 @@ fn parse_size(s: &str) -> Result<(u32, u32)> {
     Ok((w.parse()?, h.parse()?))
 }
 
-#[tokio::main]
-async fn main() {
-    if let Err(e) = run(Cli::parse()).await {
+fn main() {
+    let cli = Cli::parse();
+    // The settings window and the overlay run GPUI's own loop, outside Tokio.
+    let result = match cli.command {
+        Cmd::Voice { command } => voice::run(command),
+        _ => tokio::runtime::Runtime::new()
+            .map_err(Into::into)
+            .and_then(|rt| rt.block_on(run(cli))),
+    };
+    if let Err(e) = result {
         eprintln!("golem: {e:#}");
         std::process::exit(1);
     }
@@ -196,7 +211,7 @@ async fn run(cli: Cli) -> Result<()> {
                 );
             }
         }
-        Cmd::Down | Cmd::Daemon => unreachable!(),
+        Cmd::Down | Cmd::Daemon | Cmd::Voice { .. } => unreachable!(),
     }
     Ok(())
 }
