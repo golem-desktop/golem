@@ -1,6 +1,9 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -9,6 +12,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const NAME = 'io.github.golem_desktop.golem';
 const PATH = '/io/github/golem_desktop/golem';
 const IFACE = 'io.github.golem_desktop.golem.Overlay';
+
+const LIVE_NAME = `${NAME}.Live`;
+const LIVE_PATH = `${PATH}/Live`;
+const LIVE_IFACE = `${NAME}.Live`;
 
 const MARGIN = 16;
 // Below the buttons of a maximised window.
@@ -21,6 +28,22 @@ const COLORS = {
     error: '#fbbf24',
     ready: '#94a3b8',
 };
+
+function call(name, path, iface, method, args, onReply = null) {
+    Gio.DBus.session.call(
+        name, path, iface, method, args, null,
+        Gio.DBusCallFlags.NO_AUTO_START, -1, null,
+        (bus, result) => {
+            try {
+                const reply = bus.call_finish(result);
+                onReply?.(reply);
+            } catch (e) {
+                // The daemon is off, or just quit.
+                if (!Gio.DBusError.is_remote_error(e))
+                    logError(e);
+            }
+        });
+}
 
 function wrapped(styleClass) {
     const label = new St.Label({style_class: styleClass, x_expand: true});
@@ -170,6 +193,54 @@ class Card {
     }
 }
 
+// Tells `golem --live`, which the user let in through the portal, what windows are open.
+class Windows {
+    constructor() {
+        this._signal = Gio.DBus.session.signal_subscribe(
+            LIVE_NAME, LIVE_IFACE, 'Request', LIVE_PATH, null, Gio.DBusSignalFlags.NONE,
+            (_bus, _sender, _path, _iface, _signal, args) => this._answer(...args.deepUnpack()));
+        this._watch = Gio.bus_watch_name(
+            Gio.BusType.SESSION, LIVE_NAME, Gio.BusNameWatcherFlags.NONE,
+            () => this._call('Attach'), null);
+    }
+
+    destroy() {
+        this._call('Detach');
+        Gio.bus_unwatch_name(this._watch);
+        Gio.DBus.session.signal_unsubscribe(this._signal);
+    }
+
+    _answer(id, request) {
+        const {op, id: target} = JSON.parse(request);
+        const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
+        if (op === 'activate') {
+            const window = windows.find(w => w.get_id() === target);
+            if (window)
+                Main.activateWindow(window);
+        }
+        if (op === 'redraw')
+            global.stage.queue_redraw();
+        const tracker = Shell.WindowTracker.get_default();
+        const list = windows.map(w => {
+            const {x, y, width, height} = w.get_frame_rect();
+            return {
+                id: w.get_id(),
+                app: tracker.get_window_app(w)?.get_name() ?? w.get_wm_class() ?? '',
+                title: w.get_title() ?? '',
+                workspace: w.get_workspace().index() + 1,
+                focused: w.has_focus(),
+                minimized: w.minimized,
+                rect: [x, y, width, height],
+            };
+        });
+        this._call('Reply', new GLib.Variant('(us)', [id, JSON.stringify(list)]));
+    }
+
+    _call(method, args = null) {
+        call(LIVE_NAME, LIVE_PATH, LIVE_IFACE, method, args);
+    }
+}
+
 export default class GolemExtension extends Extension {
     enable() {
         this._card = new Card(() => this._call('Stop'));
@@ -182,9 +253,12 @@ export default class GolemExtension extends Extension {
             Gio.BusType.SESSION, NAME, Gio.BusNameWatcherFlags.NONE,
             () => this._call('Attach', args => this._draw(args)),
             () => this._card?.hide());
+        this._windows = new Windows();
     }
 
     disable() {
+        this._windows.destroy();
+        this._windows = null;
         this._call('Detach');
         Gio.bus_unwatch_name(this._watch);
         Gio.DBus.session.signal_unsubscribe(this._signal);
@@ -198,18 +272,6 @@ export default class GolemExtension extends Extension {
     }
 
     _call(method, onReply = null) {
-        Gio.DBus.session.call(
-            NAME, PATH, IFACE, method, null, null,
-            Gio.DBusCallFlags.NO_AUTO_START, -1, null,
-            (bus, result) => {
-                try {
-                    const reply = bus.call_finish(result);
-                    onReply?.(reply);
-                } catch (e) {
-                    // The daemon is off, or just quit: there is nothing to draw.
-                    if (!Gio.DBusError.is_remote_error(e))
-                        logError(e);
-                }
-            });
+        call(NAME, PATH, IFACE, method, null, onReply);
     }
 }

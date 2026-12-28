@@ -1,3 +1,4 @@
+use std::os::fd::OwnedFd;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -32,13 +33,14 @@ struct State {
     seq: u64,
 }
 
-pub fn spawn(node_id: u32, max_fps: u32) -> Latest {
+/// `remote` is the connection a portal gives, which only sees the shared screens.
+pub fn spawn(node_id: u32, remote: Option<OwnedFd>, max_fps: u32) -> Latest {
     let latest = Latest::default();
     let out = latest.clone();
     std::thread::Builder::new()
         .name("capture".into())
         .spawn(move || {
-            if let Err(e) = run(node_id, max_fps, latest) {
+            if let Err(e) = run(node_id, remote, max_fps, latest) {
                 eprintln!("capture: {e:#}");
             }
         })
@@ -46,11 +48,14 @@ pub fn spawn(node_id: u32, max_fps: u32) -> Latest {
     out
 }
 
-fn run(node_id: u32, max_fps: u32, latest: Latest) -> Result<()> {
+fn run(node_id: u32, remote: Option<OwnedFd>, max_fps: u32, latest: Latest) -> Result<()> {
     pw::init();
     let mainloop = pw::main_loop::MainLoopRc::new(None)?;
     let context = pw::context::ContextRc::new(&mainloop, None)?;
-    let core = context.connect_rc(None)?;
+    let core = match remote {
+        Some(fd) => context.connect_fd_rc(fd, None)?,
+        None => context.connect_rc(None)?,
+    };
 
     let stream = pw::stream::StreamBox::new(
         &core,

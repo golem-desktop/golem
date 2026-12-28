@@ -65,9 +65,25 @@ cargo install --locked --git https://github.com/golem-desktop/golem
 | `golem elements [APP]` | list the buttons, fields, links and text of the active app as `#N` |
 | `golem env` | print the environment that puts any program in the hidden desktop |
 | `golem down` | ask every app to quit, then stop the desktop |
+| `golem --live ...` | the same commands on your own desktop, see below |
 | `golem voice` | talk to Claude Code, see below |
 
 `golem act` takes commands such as `click 400 300`, `type "hello\n"`, `press ctrl+l`, `press #12`, `type #23 "text"` and `wait-for "Saved"`. See [commands](docs/commands.md) for all of them and [how it works](docs/architecture.md) for the design.
+
+## On your own desktop
+
+`golem --live` drives the desktop you are looking at instead of the hidden one:
+
+```console
+$ golem --live windows
+1 Slack "general" (screen 2, workspace 1, active)
+2 Files "Home" (screen 1, workspace 1, minimized)
+$ golem --live act 'window "Files"' 'press ctrl+l'
+```
+
+The first time, GNOME asks for your permission: pick the screens, turn on remote interaction and leave "Remember this choice" checked. Later calls ask nothing. An orange icon in the top bar shows that golem is connected; clicking it disconnects golem and takes the permission back. golem also disconnects by itself after five minutes without a command.
+
+The agent then sees everything on the shared screens, and shares your mouse and keyboard with you. See [how it works](docs/architecture.md#your-own-desktop).
 
 ## With an agent
 

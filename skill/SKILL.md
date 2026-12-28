@@ -34,7 +34,7 @@ Prefer it to a screenshot when the app exposes a good tree (GTK/GNOME apps, Fire
 ```
 click X Y [left|right|middle] [xN]    double X Y    right X Y    move X Y
 drag X1 Y1 X2 Y2    scroll X Y DX DY   (notches, DY > 0 scrolls down)
-type "text"         (\n for Enter, \" for a quote; accents and AZERTY symbols work)
+type "text"         (\n for Enter, \" for a quote; a character the layout lacks is dropped, then use type #N)
 press KEY[+KEY...]  (ctrl, shift, alt, super, enter, tab, esc, backspace, delete, up, f5, a...)
 wait MS
 press #N    focus #N    type #N "text"
@@ -55,6 +55,16 @@ golem act 'press ctrl+l' 'type "https://en.wikipedia.org\n"' 'wait-for "Welcome 
 `golem act --no-shot ...` skips the screenshot. `golem act -` reads commands from stdin.
 
 On a site that checks for bots (captcha, "unusual activity" page, login that keeps failing), use `golem act --human ...`: curved pointer moves, held clicks and uneven typing, at about 0.3 s per click. Element commands (`press #N`, `type #N`) stay instant, so on such sites prefer clicks and `type "text"`.
+
+## The user's own desktop
+
+`golem --live` runs the same commands on the real desktop. Use it only when the user asks for something on their own screen or in an app already open there; the hidden desktop stays the default.
+
+- `golem --live windows` lists the open windows, on every workspace. `golem --live act 'window "Slack"'` (or `window N`) brings one to the front and makes its screen the current one; `screen N` picks a screen. Coordinates are those of the current screen.
+- The first call opens GNOME's permission dialog on the user's screen and waits 100 s for the answer: tell them before running it. If they refuse, or stop the sharing later, do not try again without asking.
+- The mouse and keyboard are shared with the user. Prefer `press #N` and `type #N`, which need neither, check the active window before typing, and never send, delete or buy anything there without a yes.
+- Screenshots show private content: only look at the window the task needs.
+- Run `golem --live down` when finished.
 
 ## Things to know
 

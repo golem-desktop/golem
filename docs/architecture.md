@@ -15,7 +15,7 @@ In a Flatpak, `src/host.rs` starts everything that belongs to the machine (GNOME
 
 ## Input
 
-Clicks and keys are sent to Mutter as absolute pointer motion, button and keysym events. Text is typed keysym by keysym, with Unicode keysyms for characters outside Latin-1, so the keyboard layout does not matter.
+Clicks and keys are sent to Mutter as absolute pointer motion, button and keysym events. Text is typed keysym by keysym: Mutter finds the key and its modifiers in the current layout, and drops what the layout does not have.
 
 Two quirks of a fresh session are worked around at start: the pointer begins in the top-left hot corner, where the first move would open the overview, so it is moved to the centre; and Mutter drops the first key event of a new virtual keyboard, so a lone Shift is sent.
 
@@ -27,10 +27,20 @@ Frames arrive over PipeWire (BGRx, at most 30 per second). Mutter only sends a f
 
 `golem elements` asks the AT-SPI registry of the hidden session for the app with the active window, then walks its tree level by level with concurrent D-Bus calls. It keeps what an agent can act on or read: elements with an action or editable text, and named headings, labels, paragraphs and the like. Hidden elements and background browser tabs are left out. Browsers fill a page's tree in lazily, so the walk is repeated while the element count still grows.
 
+## Your own desktop
+
+`golem --live` starts a second daemon, `golem-live.service`, with its socket and screenshots in `$XDG_RUNTIME_DIR/golem/live`. It uses the RemoteDesktop and ScreenCast portals, which show GNOME's permission dialog. The portal returns a token that lets the next session in without the dialog, valid once and replaced each time; it is kept in `~/.local/state/golem/live-token`, readable by you only. When the user stops the sharing from the top bar, the daemon quits and deletes the token, so the next call asks again.
+
+GNOME tells no ordinary program which windows are open, so the Shell extension does: it lists them and brings one to the front, for whoever owns the bus name `io.github.golem_desktop.golem.Live`. The daemon only takes that name once the permission is given. A new extension loads at the next login; until then `windows` and `window` fail and the rest works.
+
+`golem --live elements` reads the accessibility bus of your session. GTK apps are on it. Firefox and Electron apps only give their content if they started with accessibility on: `gsettings set org.gnome.desktop.interface toolkit-accessibility true`, then restart them. For the others, use screenshots and coordinates.
+
+The agent of `golem voice` cannot use `--live` unless its access is set to unlimited: golem starts it with `GOLEM_NO_LIVE`.
+
 ## Stopping
 
 `golem down` sends `SIGTERM` to every process whose environment points at the hidden Wayland display and waits up to 5 s, so that a browser saves its session, before the compositor stops.
 
 ## Logs
 
-`~/.local/state/golem/daemon.log`, `shell.log` and `apps.log`.
+`~/.local/state/golem/daemon.log`, `live.log`, `shell.log` and `apps.log`.
