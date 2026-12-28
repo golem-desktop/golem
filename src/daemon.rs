@@ -453,7 +453,7 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
         Request::Down => json!({ "ok": true }),
         Request::Windows => json!({ "windows": a.windows().await? }),
         Request::Shot { region } => {
-            wait_first_frame(&a.screen().frames).await?;
+            first_frame(a).await?;
             let path = save_shot(a, region)?;
             json!({ "shot": path, "ms": t.elapsed().as_millis() })
         }
@@ -519,6 +519,7 @@ async fn handle(req: Request, a: &Agent) -> Result<Value> {
             let mut out = json!({ "done": done, "act_ms": acted });
             if shot {
                 let current = a.current.load(Ordering::Relaxed);
+                first_frame(a).await?;
                 let settled = settle(&a.screen().frames, before[current]).await;
                 out["changed"] = json!(settled.changed);
                 out["settle_ms"] = json!(settled.waited.as_millis());
@@ -623,8 +624,25 @@ async fn wait_idle(frames: &Latest, timeout: u64) -> Result<String> {
     }
 }
 
-async fn wait_first_frame(frames: &Latest) -> Result<()> {
-    let deadline = Instant::now() + Duration::from_secs(5);
+async fn first_frame(a: &Agent) -> Result<()> {
+    let s = a.screen();
+    if let Some(live) = &a.live
+        && wait_frame(&s.frames, Duration::from_millis(300))
+            .await
+            .is_err()
+    {
+        // A screen where nothing moves sends nothing. Without the extension to repaint it, the
+        // pointer has to.
+        let asked = live.windows.redraw().await.is_ok();
+        if !asked || wait_frame(&s.frames, Duration::from_secs(1)).await.is_err() {
+            s.input.centre().await?;
+        }
+    }
+    wait_frame(&s.frames, Duration::from_secs(5)).await
+}
+
+async fn wait_frame(frames: &Latest, limit: Duration) -> Result<()> {
+    let deadline = Instant::now() + limit;
     while frames.with(|f| f.is_none()) {
         if Instant::now() > deadline {
             bail!("no frame from the screen cast");

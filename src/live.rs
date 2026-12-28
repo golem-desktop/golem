@@ -292,6 +292,10 @@ impl Windows {
         self.ask(json!({ "op": "activate", "id": id })).await
     }
 
+    pub async fn redraw(&self) -> Result<()> {
+        self.ask(json!({ "op": "redraw" })).await.map(drop)
+    }
+
     async fn ask(&self, op: serde_json::Value) -> Result<Vec<Window>> {
         // The extension attaches just after the daemon takes its name on the bus.
         for _ in 0..40 {

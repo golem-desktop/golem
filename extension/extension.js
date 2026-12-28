@@ -218,6 +218,8 @@ class Windows {
             if (window)
                 Main.activateWindow(window);
         }
+        if (op === 'redraw')
+            global.stage.queue_redraw();
         const tracker = Shell.WindowTracker.get_default();
         const list = windows.map(w => {
             const {x, y, width, height} = w.get_frame_rect();

@@ -202,6 +202,11 @@ impl Input {
         Ok(())
     }
 
+    pub async fn centre(&self) -> Result<()> {
+        self.motion(self.logical.0 / 2.0, self.logical.1 / 2.0)
+            .await
+    }
+
     async fn glide(&self, x: f64, y: f64) -> Result<()> {
         let from = *self.pos.lock().unwrap();
         let pts = human::path(&mut self.rng.lock().unwrap(), from, (x, y));

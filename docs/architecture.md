@@ -33,7 +33,7 @@ Frames arrive over PipeWire (BGRx, at most 30 per second). Mutter only sends a f
 
 GNOME tells no ordinary program which windows are open, so the Shell extension does: it lists them and brings one to the front, for whoever owns the bus name `io.github.golem_desktop.golem.Live`. The daemon only takes that name once the permission is given. A new extension loads at the next login; until then `windows` and `window` fail and the rest works.
 
-`golem --live elements` reads the accessibility bus of your session. GTK and Electron apps are usually on it. Firefox only joins if it started with accessibility on: `gsettings set org.gnome.desktop.interface toolkit-accessibility true`, then restart it.
+`golem --live elements` reads the accessibility bus of your session. GTK apps are on it. Firefox and Electron apps only give their content if they started with accessibility on: `gsettings set org.gnome.desktop.interface toolkit-accessibility true`, then restart them. For the others, use screenshots and coordinates.
 
 The agent of `golem voice` cannot use `--live` unless its access is set to unlimited: golem starts it with `GOLEM_NO_LIVE`.
 
