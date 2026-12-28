@@ -17,6 +17,7 @@ mod view;
 use anyhow::Result;
 use clap::Subcommand;
 use config::Config;
+use rust_i18n::t;
 
 #[derive(Subcommand)]
 pub enum Cmd {
@@ -47,8 +48,6 @@ pub enum Cmd {
     #[command(hide = true)]
     Daemon,
     #[command(hide = true)]
-    Overlay,
-    #[command(hide = true)]
     Guard,
 }
 
@@ -67,13 +66,15 @@ pub fn run(command: Option<Cmd>) -> Result<()> {
             settings::run(config);
             return Ok(());
         }
-        Cmd::On => return install::enable(),
-        Cmd::Off => return install::disable(),
-        Cmd::Daemon => return tokio::runtime::Runtime::new()?.block_on(daemon::serve()),
-        Cmd::Overlay => {
-            overlay::run();
+        Cmd::On => {
+            install::enable(config.overlay)?;
+            if config.overlay && !install::extension_loaded() {
+                println!("{}", t!("hint.relogin"));
+            }
             return Ok(());
         }
+        Cmd::Off => return install::disable(),
+        Cmd::Daemon => return tokio::runtime::Runtime::new()?.block_on(daemon::serve()),
         Cmd::Status => "status".into(),
         Cmd::Toggle => "toggle".into(),
         Cmd::Stop => "stop".into(),

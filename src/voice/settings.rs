@@ -116,9 +116,10 @@ fn shortcut_text(cx: &App) -> String {
 
 fn set_enabled(on: bool, cx: &mut App) {
     cx.global_mut::<Store>().wanted = Some(on);
+    let overlay = config(cx).overlay;
     let work = cx.background_executor().spawn(async move {
         if on {
-            install::enable()
+            install::enable(overlay)
         } else {
             install::disable()
         }
@@ -290,13 +291,16 @@ fn answers() -> SettingPage {
         .group(
             SettingGroup::new()
                 .title(t!("settings.screen").into_owned())
-                .item(SettingItem::new(
-                    t!("settings.overlay").into_owned(),
-                    SettingField::switch(
-                        |cx| config(cx).overlay,
-                        |v, cx| change(cx, |c| c.overlay = v),
-                    ),
-                ))
+                .item(
+                    SettingItem::new(
+                        t!("settings.overlay").into_owned(),
+                        SettingField::switch(
+                            |cx| config(cx).overlay,
+                            |v, cx| change(cx, |c| c.overlay = v),
+                        ),
+                    )
+                    .description(t!("settings.overlay_help").into_owned()),
+                )
                 .item(SettingItem::new(
                     t!("settings.corner").into_owned(),
                     choice(

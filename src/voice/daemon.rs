@@ -1,7 +1,6 @@
 use std::io::Write as _;
 use std::os::unix::net::UnixStream as StdStream;
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -16,6 +15,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::voice::agent::{Agent, AgentEvent};
 use crate::voice::audio::{Player, Recorder};
 use crate::voice::config::{Config, Mode, runtime_dir};
+use crate::voice::overlay::{self, Overlay};
 use crate::voice::shortcut::{self, Key};
 use crate::voice::speech::{Ears, MIC_RATE, Mouth};
 use crate::voice::text::Sentences;
@@ -51,7 +51,7 @@ enum Speech {
     End(u64),
 }
 
-type Events = mpsc::UnboundedSender<Event>;
+pub type Events = mpsc::UnboundedSender<Event>;
 
 pub fn socket_path() -> PathBuf {
     runtime_dir().join("sock")
@@ -94,8 +94,7 @@ struct Daemon {
     trigger: String,
     hide_at: Option<Instant>,
     shown: Option<View>,
-    overlay: Option<tokio::process::ChildStdin>,
-    overlay_child: Option<tokio::process::Child>,
+    overlay: Option<Overlay>,
     tray: Option<ksni::Handle<Tray>>,
     reconfigure: mpsc::Sender<()>,
 }
@@ -129,6 +128,10 @@ pub async fn serve() -> Result<()> {
     });
     tokio::spawn(accept(listener, events.clone()));
     let tray = Tray::start(events.clone()).await;
+    let overlay = Overlay::start(events.clone(), &View::default())
+        .await
+        .inspect_err(|e| eprintln!("overlay: {e:#}"))
+        .ok();
 
     let mut d = Daemon {
         config,
@@ -154,8 +157,7 @@ pub async fn serve() -> Result<()> {
         trigger: String::new(),
         hide_at: None,
         shown: None,
-        overlay: None,
-        overlay_child: None,
+        overlay,
         tray,
         reconfigure,
     };
@@ -442,6 +444,7 @@ impl Daemon {
             "heard": self.heard,
             "answer": self.answer,
             "error": self.error,
+            "overlay": self.overlay.as_ref().is_some_and(Overlay::attached),
         })
     }
 
@@ -597,6 +600,7 @@ impl Daemon {
                 if let Some(e) = error {
                     self.fail(e);
                 } else {
+                    self.notify_desktop(self.heard.clone(), self.answer.clone());
                     self.end_speech();
                 }
             }
@@ -676,6 +680,7 @@ impl Daemon {
 
     fn fail(&mut self, e: String) {
         eprintln!("{e}");
+        self.notify_desktop(State::Error.label(), e.clone());
         self.error = e;
         self.hide_at = Some(Instant::now() + Duration::from_secs(12));
     }
@@ -689,6 +694,12 @@ impl Daemon {
             self.agent = None;
             self.busy = false;
             self.muted = false;
+        }
+        if self.config.overlay
+            && !old.overlay
+            && let Err(e) = install::enable_extension()
+        {
+            eprintln!("overlay: {e:#}");
         }
         if old.speak && !self.config.speak {
             self.hush();
@@ -719,50 +730,22 @@ impl Daemon {
                 t.update(move |t| t.set(state, title)).await;
             }
         }
-        let was_shown = self.shown.as_ref().is_some_and(|v| v.shown);
-        if shown {
-            // The first write to an overlay that died is the one that finds out.
-            for _ in 0..2 {
-                match self.draw(&view).await {
-                    Ok(()) => break,
-                    Err(e) => eprintln!("overlay: {e:#}"),
-                }
-                self.overlay = None;
-            }
-        } else if was_shown {
-            // Closing its input ends it: nothing graphical stays in memory between two talks.
-            self.overlay = None;
+        if let Some(o) = &self.overlay
+            && let Err(e) = o.draw(&view).await
+        {
+            eprintln!("overlay: {e:#}");
         }
         self.shown = Some(view);
     }
 
-    async fn draw(&mut self, view: &View) -> Result<()> {
-        if self.overlay.is_none() {
-            // GNOME lets no Wayland window place itself above the others; an X11 pop-up can.
-            let mut child = tokio::process::Command::new(std::env::current_exe()?)
-                .args(["voice", "overlay"])
-                .env_remove("WAYLAND_DISPLAY")
-                .env_remove("WAYLAND_SOCKET")
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .kill_on_drop(true)
-                .spawn()?;
-            self.overlay = child.stdin.take();
-            let mut clicks = BufReader::new(child.stdout.take().unwrap()).lines();
-            let events = self.events.clone();
+    /// Without the overlay, an answer that is not read aloud would go unseen.
+    fn notify_desktop(&self, title: String, body: String) {
+        if self.config.overlay && !self.overlay.as_ref().is_some_and(Overlay::attached) {
             tokio::spawn(async move {
-                while let Ok(Some(line)) = clicks.next_line().await {
-                    let _ = events.send(Event::Command(line, None));
+                if let Err(e) = overlay::notify(title, body).await {
+                    eprintln!("notification: {e:#}");
                 }
             });
-            self.overlay_child = Some(child);
         }
-        let line = format!("{}\n", serde_json::to_string(view)?);
-        self.overlay
-            .as_mut()
-            .unwrap()
-            .write_all(line.as_bytes())
-            .await?;
-        Ok(())
     }
 }

@@ -110,7 +110,7 @@ fn parse_size(s: &str) -> Result<(u32, u32)> {
 
 fn main() {
     let cli = Cli::parse();
-    // The settings window and the overlay run GPUI's own loop, outside Tokio.
+    // The settings window runs GPUI's own loop, outside Tokio.
     let result = match cli.command {
         Cmd::Voice { command } => voice::run(command),
         _ => tokio::runtime::Runtime::new()

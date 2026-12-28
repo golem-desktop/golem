@@ -1,0 +1,50 @@
+.golem-card {
+  width: 388px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(15, 23, 42, 0.95);
+}
+
+.golem-card-box {
+  spacing: 8px;
+}
+
+.golem-header {
+  spacing: 10px;
+}
+
+.golem-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+}
+
+.golem-bars {
+  spacing: 3px;
+  height: 20px;
+}
+
+.golem-bar {
+  width: 3px;
+  border-radius: 2px;
+}
+
+.golem-title {
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.golem-heard {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.golem-answer-view {
+  max-height: 264px;
+}
+
+.golem-answer {
+  font-size: 15px;
+  color: #f8fafc;
+}
