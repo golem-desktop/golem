@@ -423,12 +423,20 @@ pub async fn ensure_running(width: u32, height: u32) -> Result<bool> {
     let size = format!("{width}x{height}");
     // A transient user service, so the desktop outlives the cgroup of whoever started it
     // (an agent session that gets restarted takes its whole scope down with it).
+    // The service starts from the user manager's environment, not from ours.
+    let unit = match std::env::var_os("GOLEM_RUNTIME_DIR") {
+        Some(_) => format!(
+            "--setenv=GOLEM_RUNTIME_DIR={}",
+            std::path::absolute(host::runtime_dir())?.display()
+        ),
+        None => "--unit=golem".into(),
+    };
     let systemd = host::program("systemd-run")
         .args([
             "--user",
             "--quiet",
             "--collect",
-            "--unit=golem",
+            &unit,
             "--property=KillMode=mixed",
             &format!("--property=StandardError=truncate:{}", log.display()),
         ])
