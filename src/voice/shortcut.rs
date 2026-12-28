@@ -23,9 +23,7 @@ pub async fn watch(
     mut reconfigure: mpsc::Receiver<()>,
     on_key: impl Fn(Key),
 ) -> Result<()> {
-    ashpd::register_host_app(APP_ID.try_into()?)
-        .await
-        .context("the desktop portal does not know this app")?;
+    host::register().await?;
     let portal = GlobalShortcuts::new().await?;
     let session = portal.create_session(Default::default()).await?;
     let mut down = std::pin::pin!(portal.receive_activated().await?);

@@ -63,8 +63,6 @@ fn bus_config() -> Result<std::path::PathBuf> {
 pub struct Desktop {
     pub bus: String,
     pub wayland: String,
-    pub width: u32,
-    pub height: u32,
     _dbus: Child,
     _shell: Child,
 }
@@ -113,8 +111,6 @@ impl Desktop {
         let desktop = Desktop {
             bus,
             wayland,
-            width,
-            height,
             _dbus: dbus,
             _shell: shell,
         };

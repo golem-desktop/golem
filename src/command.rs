@@ -35,6 +35,16 @@ pub enum Command {
         timeout: u64,
     },
     WaitIdle(u64),
+    Screen(usize),
+    Window(WindowRef),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum WindowRef {
+    /// Its number in the last list.
+    Number(usize),
+    /// Part of its app's name or of its title.
+    Text(String),
 }
 
 const WAIT_TIMEOUT: u64 = 15000;
@@ -144,6 +154,15 @@ pub fn parse(line: &str) -> Result<Command> {
         }
         "wait-for" => bail!("wait-for \"text\" [MS] | wait-for idle [MS]"),
         "wait-gone" => bail!("wait-gone \"text\" [MS]"),
+        "screen" => match rest.parse() {
+            Ok(n) => Command::Screen(n),
+            Err(_) => bail!("screen N"),
+        },
+        "window" if rest.starts_with('"') => Command::Window(WindowRef::Text(quoted(rest)?)),
+        "window" => match rest.parse() {
+            Ok(n) => Command::Window(WindowRef::Number(n)),
+            Err(_) => bail!("window N | window \"text\""),
+        },
         _ => bail!("unknown command {verb:?}"),
     })
 }
@@ -238,5 +257,15 @@ mod tests {
             Command::WaitIdle(2000)
         );
         assert!(parse("wait-for Acheter").is_err());
+        assert_eq!(parse("screen 2").unwrap(), Command::Screen(2));
+        assert_eq!(
+            parse("window 3").unwrap(),
+            Command::Window(WindowRef::Number(3))
+        );
+        assert_eq!(
+            parse("window \"Slack\"").unwrap(),
+            Command::Window(WindowRef::Text("Slack".into()))
+        );
+        assert!(parse("window Slack").is_err());
     }
 }

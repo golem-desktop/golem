@@ -54,6 +54,13 @@ pub enum Cmd {
     Package { usr: std::path::PathBuf },
 }
 
+/// What `golem --live` needs on the machine: the portal only answers an app with a desktop file,
+/// and the extension lists the windows.
+pub fn prepare_live() -> Result<()> {
+    install::files()?;
+    install::enable_extension()
+}
+
 pub fn run(command: Option<Cmd>) -> Result<()> {
     let command = command.unwrap_or(Cmd::Settings);
     if matches!(command, Cmd::Guard) {

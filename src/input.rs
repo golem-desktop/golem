@@ -5,7 +5,7 @@ use anyhow::{Result, bail};
 
 use crate::command::{Button, Command};
 use crate::human::{self, Rng};
-use crate::mutter::Mutter;
+use crate::remote::Remote;
 
 const BTN_LEFT: i32 = 0x110;
 const BTN_RIGHT: i32 = 0x111;
@@ -13,7 +13,7 @@ const BTN_MIDDLE: i32 = 0x112;
 const SHIFT: u32 = 0xffe1;
 
 pub struct Input {
-    mutter: Mutter,
+    remote: Remote,
     /// Stream size in compositor logical pixels, which absolute motion expects.
     logical: (f64, f64),
     /// Last pointer position, where a human-paced move starts from.
@@ -22,9 +22,9 @@ pub struct Input {
 }
 
 impl Input {
-    pub fn new(mutter: Mutter, logical: (f64, f64), pos: (f64, f64)) -> Self {
+    pub fn new(remote: Remote, logical: (f64, f64), pos: (f64, f64)) -> Self {
         Input {
-            mutter,
+            remote,
             logical,
             pos: Mutex::new(pos),
             rng: Mutex::new(Rng::seeded()),
@@ -102,8 +102,10 @@ impl Input {
             | Command::FocusElement(_)
             | Command::TypeElement(..)
             | Command::WaitFor { .. }
-            | Command::WaitIdle(_) => {
-                bail!("element commands need the accessibility tree")
+            | Command::WaitIdle(_)
+            | Command::Screen(_)
+            | Command::Window(_) => {
+                bail!("not an input command")
             }
         }
         Ok(())
@@ -219,19 +221,19 @@ impl Input {
         let x = x.clamp(0.0, self.logical.0 - 1.0);
         let y = y.clamp(0.0, self.logical.1 - 1.0);
         *self.pos.lock().unwrap() = (x, y);
-        self.mutter.motion(x, y).await
+        self.remote.motion(x, y).await
     }
 
     async fn button(&self, b: i32, pressed: bool) -> Result<()> {
-        self.mutter.button(b, pressed).await
+        self.remote.button(b, pressed).await
     }
 
     async fn axis(&self, horizontal: bool, steps: i32) -> Result<()> {
-        self.mutter.axis_discrete(horizontal, steps).await
+        self.remote.axis_discrete(horizontal, steps).await
     }
 
     async fn key(&self, sym: u32, pressed: bool) -> Result<()> {
-        self.mutter.keysym(sym, pressed).await
+        self.remote.keysym(sym, pressed).await
     }
 }
 
@@ -241,6 +243,11 @@ fn char_keysym(c: char) -> u32 {
         '\t' => 0xff09,
         c if (' '..='~').contains(&c) => c as u32,
         c if ('\u{a0}'..='\u{ff}').contains(&c) => c as u32,
+        // Mutter looks these up in the layout under their older names only.
+        '€' => 0x20ac,
+        'Œ' => 0x13bc,
+        'œ' => 0x13bd,
+        'Ÿ' => 0x13be,
         c => 0x0100_0000 + c as u32,
     }
 }
@@ -287,7 +294,8 @@ mod tests {
         assert_eq!(char_keysym('a'), 0x61);
         assert_eq!(char_keysym('\n'), 0xff0d);
         assert_eq!(char_keysym('é'), 0xe9);
-        assert_eq!(char_keysym('€'), 0x0100_20ac);
+        assert_eq!(char_keysym('€'), 0x20ac);
+        assert_eq!(char_keysym('→'), 0x0100_2192);
         assert_eq!(name_keysym("ctrl").unwrap(), 0xffe3);
         assert_eq!(name_keysym("f5").unwrap(), 0xffc2);
         assert_eq!(name_keysym("T").unwrap(), 0x54);

@@ -48,11 +48,13 @@ pub struct Element {
 
 pub struct Atspi {
     conn: zbus::Connection,
+    /// On the user's own desktop, another app than the active one would be the wrong one.
+    active_only: bool,
 }
 
 impl Atspi {
     /// Connects to the accessibility bus that belongs to the session bus `session`.
-    pub async fn connect(session: &zbus::Connection) -> Result<Self> {
+    pub async fn connect(session: &zbus::Connection, active_only: bool) -> Result<Self> {
         let launcher =
             zbus::Proxy::new(session, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus").await?;
         let addr: String = launcher
@@ -62,7 +64,7 @@ impl Atspi {
         let conn = zbus::connection::Builder::address(addr.as_str())
             .build()
             .await?;
-        Ok(Atspi { conn })
+        Ok(Atspi { conn, active_only })
     }
 
     async fn proxy(&self, n: &NodeRef, iface: &'static str) -> Result<zbus::Proxy<'static>> {
@@ -173,11 +175,19 @@ impl Atspi {
                 let q = q.to_lowercase();
                 apps.iter().find(|(_, n, _)| n.to_lowercase().contains(&q))
             }
-            None => apps.iter().find(|(_, _, a)| *a).or(apps.first()),
+            None => apps
+                .iter()
+                .find(|(_, _, a)| *a)
+                .or(apps.first().filter(|_| !self.active_only)),
         };
         let Some((root, app_name, _)) = chosen else {
             let names: Vec<&str> = apps.iter().map(|(_, n, _)| n.as_str()).collect();
-            bail!("no matching app with a window; accessible apps: {names:?}");
+            match app {
+                Some(_) => bail!("no matching app with a window; accessible apps: {names:?}"),
+                None => {
+                    bail!("the active window has no accessibility tree; accessible apps: {names:?}")
+                }
+            }
         };
 
         // Walked level by level so each level's calls run concurrently; the tree-position key

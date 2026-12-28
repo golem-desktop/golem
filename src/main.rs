@@ -6,13 +6,15 @@ mod desktop;
 mod host;
 mod human;
 mod input;
+mod live;
 mod mutter;
+mod remote;
 mod voice;
 
 use std::io::Read;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use daemon::Request;
 
@@ -28,6 +30,7 @@ Commands for `golem act` (coordinates are screenshot pixels):
       until a visible element of the active app has (or no longer has) that text in its name
       or value; MS defaults to 15000, and the elements seen last become the #N targets
   wait-for idle [MS]   until the screen stops repainting for 300 ms
+  window N|\"text\"   screen N   (with --live) bring a window to the front; choose a screen
 `golem act --human` moves, clicks and types at a person's pace.";
 
 /// A hidden GNOME desktop that an agent drives from the command line.
@@ -37,6 +40,9 @@ struct Cli {
     /// Size of the hidden desktop when this call starts it.
     #[arg(long, global = true, default_value = "1280x800", value_parser = parse_size)]
     size: (u32, u32),
+    /// Drive your own desktop instead of the hidden one. GNOME asks for your permission once.
+    #[arg(long, global = true)]
+    live: bool,
     #[command(subcommand)]
     command: Cmd,
 }
@@ -82,6 +88,8 @@ enum Cmd {
         #[arg(long)]
         all: bool,
     },
+    /// List the windows of your own desktop, with --live.
+    Windows,
     /// Print the environment that puts a program in the hidden desktop.
     Env,
     /// Talk to Claude Code: hold a key, speak, and hear or read the answer.
@@ -126,27 +134,55 @@ fn main() {
 
 async fn run(cli: Cli) -> Result<()> {
     let (width, height) = cli.size;
+    let live = cli.live;
+    if live && std::env::var_os("GOLEM_NO_LIVE").is_some() {
+        bail!("this agent may only use the hidden desktop");
+    }
     match cli.command {
+        Cmd::Daemon if live => return daemon::serve_live().await,
         Cmd::Daemon => return daemon::serve(width, height).await,
         Cmd::Down => {
-            let stopped = daemon::request(&Request::Down).await.is_ok();
+            let stopped = daemon::request(live, &Request::Down).await.is_ok();
             println!("{}", if stopped { "stopped" } else { "not running" });
             return Ok(());
         }
         _ => {}
     }
 
-    if daemon::ensure_running(width, height).await? {
-        eprintln!("hidden desktop started");
+    if live && !live::remembered() {
+        eprintln!("GNOME asks once for permission: answer its dialog on your screen");
+    }
+    if daemon::ensure_running(live, width, height).await? {
+        eprintln!(
+            "{}",
+            if live {
+                "connected to your desktop"
+            } else {
+                "hidden desktop started"
+            }
+        );
     }
 
     match cli.command {
         Cmd::Up | Cmd::Status => {
-            let v = daemon::request(&Request::Status).await?;
-            println!("{}x{}, {} frames", v["width"], v["height"], v["frames"]);
+            let v = daemon::request(live, &Request::Status).await?;
+            for (i, s) in v["screens"].as_array().into_iter().flatten().enumerate() {
+                let size = format!("{}x{}, {} frames", s["width"], s["height"], s["frames"]);
+                match (live, s["current"].as_bool() == Some(true)) {
+                    (false, _) => println!("{size}"),
+                    (true, true) => println!("screen {}: {size}, current", i + 1),
+                    (true, false) => println!("screen {}: {size}", i + 1),
+                }
+            }
+        }
+        Cmd::Windows => {
+            let v = daemon::request(live, &Request::Windows).await?;
+            for l in v["windows"].as_array().into_iter().flatten() {
+                println!("{}", l.as_str().unwrap_or_default());
+            }
         }
         Cmd::Env => {
-            let v = daemon::request(&Request::Env).await?;
+            let v = daemon::request(live, &Request::Env).await?;
             for (k, val) in v["env"].as_object().into_iter().flatten() {
                 println!(
                     "export {k}={}",
@@ -155,14 +191,14 @@ async fn run(cli: Cli) -> Result<()> {
             }
         }
         Cmd::Run { argv } => {
-            let v = daemon::request(&Request::Run { argv }).await?;
+            let v = daemon::request(live, &Request::Run { argv }).await?;
             match v["pid"].as_u64() {
                 Some(pid) => println!("started pid {pid}"),
                 None => println!("started"),
             }
         }
         Cmd::Elements { app, hidden, all } => {
-            let v = daemon::request(&Request::Elements { app, all, hidden }).await?;
+            let v = daemon::request(live, &Request::Elements { app, all, hidden }).await?;
             println!("{} ({} ms)", v["app"].as_str().unwrap_or_default(), v["ms"]);
             for l in v["elements"].as_array().into_iter().flatten() {
                 println!("{}", l.as_str().unwrap_or_default());
@@ -170,7 +206,7 @@ async fn run(cli: Cli) -> Result<()> {
         }
         Cmd::Shot { region } => {
             let region = region.map(|r| [r[0], r[1], r[2], r[3]]);
-            let v = daemon::request(&Request::Shot { region }).await?;
+            let v = daemon::request(live, &Request::Shot { region }).await?;
             println!("{}", v["shot"].as_str().unwrap_or_default());
         }
         Cmd::Act {
@@ -184,11 +220,14 @@ async fn run(cli: Cli) -> Result<()> {
                 commands.retain(|c| c != "-");
                 commands.push(s);
             }
-            let v = daemon::request(&Request::Act {
-                lines: commands,
-                shot: !no_shot,
-                human,
-            })
+            let v = daemon::request(
+                live,
+                &Request::Act {
+                    lines: commands,
+                    shot: !no_shot,
+                    human,
+                },
+            )
             .await?;
             let done = v["done"].as_array().cloned().unwrap_or_default();
             for d in done

@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
+use anyhow::Context;
+
 pub const APP_ID: &str = "io.github.golem_desktop.golem";
 
 pub fn flatpak() -> bool {
@@ -97,6 +99,19 @@ pub fn golem() -> Vec<String> {
     }
     let exe = std::env::current_exe().unwrap_or_else(|_| "golem".into());
     vec![exe.display().to_string()]
+}
+
+/// Tells the portal which app golem is.
+pub async fn register() -> anyhow::Result<()> {
+    let mut tries = 0;
+    loop {
+        match ashpd::register_host_app(APP_ID.try_into()?).await {
+            // The portal takes a moment to notice a desktop file written just before.
+            Err(_) if tries < 20 => tries += 1,
+            r => return r.context("the desktop portal does not know this app"),
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+    }
 }
 
 /// Shared with the machine, unlike the rest of a Flatpak's runtime directory. The variable gives

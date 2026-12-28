@@ -13,7 +13,7 @@ publish = false
 
 [dependencies]
 anyhow = "1.0.105"
-ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "global_shortcuts", "notification"] }
+ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "global_shortcuts", "notification", "remote_desktop", "screencast"] }
 clap = { version = "4.6.7", features = ["derive", "env"] }
 futures-channel = "0.3.34"
 futures-util = "0.3.34"

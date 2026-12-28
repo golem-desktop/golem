@@ -18,7 +18,7 @@ Coordinates are pixels of the screenshot, 1280x800 by default (`--size WxH` when
 
 | Command | |
 |---|---|
-| `type "text"` | type text; `\n` is Enter, `\t` Tab, `\"` a quote. Any Unicode character works, whatever the keyboard layout |
+| `type "text"` | type text; `\n` is Enter, `\t` Tab, `\"` a quote. Characters that the current keyboard layout cannot type are dropped: use `type #N "text"` for those |
 | `press KEY[+KEY...]` | press a key or a combination: `ctrl+l`, `shift+tab`, `alt+f4`, `super`, `enter`, `esc`, `backspace`, `delete`, `up`, `pagedown`, `f5`, `a`... |
 
 ## Elements
@@ -41,6 +41,18 @@ Coordinates are pixels of the screenshot, 1280x800 by default (`--size WxH` when
 | `wait-for idle [MS]` | until the screen has not repainted for 300 ms |
 
 `MS` defaults to 15000; past it the command fails. In a browser, `wait-for` only looks at the page content, since the window title and the tab show the new title before the page is there. The elements seen by the last poll become the `#N` targets, so `wait-for "Save"` can be followed by `press #N` in the same `act` once you know the number.
+
+## Your own desktop
+
+With `golem --live`, coordinates and screenshots are those of the current screen: at first the one with the active window, then the one of the last `window` or `screen` command.
+
+| Command | |
+|---|---|
+| `window N` | bring window N of `golem --live windows` to the front, and make its screen the current one |
+| `window "text"` | same, for the most recently used window whose app name, or else title, has that text |
+| `screen N` | make screen N of `golem --live status` the current one |
+
+`golem --live run` starts an app in your session, and the app stays open after `golem --live down`.
 
 ## Human pace
 

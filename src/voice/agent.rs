@@ -43,12 +43,11 @@ impl Agent {
         // A user service does not always get the login shell's PATH.
         let script = r#"PATH="$1:$HOME/.local/bin:$PATH"; shift; exec claude "$@""#;
         let own = install::wrapper_dir();
-        let mut cmd = Command::from(host::program("sh").dir(config.directory()).args([
-            "-c",
-            script,
-            "sh",
-            &own.to_string_lossy(),
-        ]));
+        let mut sh = host::program("sh").dir(config.directory());
+        if config.access == Access::Golem {
+            sh = sh.env("GOLEM_NO_LIVE", "1");
+        }
+        let mut cmd = Command::from(sh.args(["-c", script, "sh", &own.to_string_lossy()]));
         cmd.args(["-p", "--verbose", "--include-partial-messages"])
             .args(["--input-format", "stream-json"])
             .args(["--output-format", "stream-json"])
