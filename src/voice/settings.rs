@@ -459,6 +459,12 @@ pub fn run(config: Config) {
                 |window, cx| {
                     window.set_window_title(&t!("settings.title"));
                     Theme::sync_system_appearance(Some(window), cx);
+                    // The portal gives the system theme only after the window opens.
+                    window
+                        .observe_window_appearance(|window, cx| {
+                            Theme::sync_system_appearance(Some(window), cx);
+                        })
+                        .detach();
                     let panel = cx.new(|_| Panel);
                     cx.new(|cx| Root::new(panel, window, cx))
                 },
